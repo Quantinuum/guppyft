@@ -60,6 +60,7 @@ docs = [
 ]
 examples = [
     "ipykernel>=7.3.0",
+    "marimo>=0.25.2",
     "matplotlib>=3.11.2",
     "qnexus>=0.52.0",
 ]
@@ -79,7 +80,7 @@ test = [
 [tool.mypy]
 strict = true
 allow_redefinition = true
-exclude = ["tests/error"]
+exclude = ["tests/error", "examples/", "docs/build/"]
 
 [build-system]
 requires = ["maturin>=1.15.0,<2.0"]
