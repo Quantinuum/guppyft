@@ -11,7 +11,7 @@ from hugr.ops import Module
 from hugr.package import Package
 from tket.passes import Normalize
 
-from guppyft._trace import tracing
+from guppyft._trace import trace_function, tracing
 
 from ._compile import LogicalCompiler, ReplacementCompiler, UncompilableError
 from ._implement_ops import (
@@ -143,6 +143,7 @@ def encode(
     passes: list[ComposablePass] | None = None,
     as_bytes: bool,
 ) -> Package | bytes: ...
+@trace_function("encode")
 def encode(
     hugr: Package | GuppyFunctionDefinition[[], None],
     spec: EncodeSpec,
