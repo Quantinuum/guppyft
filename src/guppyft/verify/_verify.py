@@ -53,7 +53,7 @@ def _compute_stabilisers(
     """Compute the stabilizers of a range of groups of qubits.
 
     Args:
-        groups_prep_func: A Guppy function that prepares the all the qubit groups.
+        groups_prep_func: A Guppy function that prepares all the qubit groups.
         n_groups: Number of blocks prepared by the state preparation.
         num_selene_qubits: An upper bound for the number of qubits used in
             `groups_prep_func`.
