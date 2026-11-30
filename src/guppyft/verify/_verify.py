@@ -267,14 +267,14 @@ def _compute_state_prep_tableaux(
     if n_impl_ancillas is not None:
         n_stab_qubits += n_impl_ancillas
 
-    # Get the stabilizers for the logical state.
+    # Get the k*num_blocks logical stabilizers for the logical state.
     semantic_stabilizers = _compute_stabilizers_state(
         _identity_code(code_definition.n_logical_qubits),
         semantic_function,
         n_blocks=num_blocks,
         num_selene_qubits=num_blocks * code_definition.n_logical_qubits,
     )
-    # Calculate the physical stabilizers of the physical state.
+    # Calculate the n*num_blocks physical stabilizers of the physical state.
     implementation_stabilizers = _compute_stabilizers_state(
         code_definition,
         impl_function,
@@ -466,14 +466,14 @@ def _compute_clifford_tableaux(
     if n_impl_ancillas is not None:
         n_physical_choi_qubits += n_impl_ancillas
 
-    # Get the 2k stabilizers for the 2k qubit Choi state encoding the logical.
+    # Get the 2*k*num_blocks stabilizers of the qubit Choi state encoding the logical.
     semantic_choi_stabilizers = _compute_stabilizers_unitary(
         _identity_code(code_definition.n_logical_qubits),
         semantic_function,
         n_blocks=num_blocks,
         num_selene_qubits=num_blocks * 2 * code_definition.n_logical_qubits,
     )
-    # Calculate the 2n stabilizers of the Choi state encoding the physical.
+    # Calculate the 2*n*num_blocks stabilizers of the Choi state encoding the physical.
     implementation_stabilizers = _compute_stabilizers_unitary(
         code_definition,
         impl_function,
