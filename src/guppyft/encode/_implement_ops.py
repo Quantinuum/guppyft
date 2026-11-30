@@ -317,8 +317,8 @@ class ImplementOps:
     ) -> "ImplementOps":
         def _runner(pkg: Package, as_bytes: bool) -> Package | bytes:
             with tracing("spec_gen"):
-                spec_gen(pkg)
+                spec = spec_gen(pkg)
             with tracing("implement_ops_invoke"):
-                return implement_ops(pkg, spec_gen(pkg), as_bytes=as_bytes)
+                return implement_ops(pkg, spec, as_bytes=as_bytes)
 
         return ImplementOps(_runner)
