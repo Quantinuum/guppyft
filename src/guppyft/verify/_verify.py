@@ -50,7 +50,8 @@ def _compute_stabilisers(
     n_groups: int,
     num_selene_qubits: int,
 ) -> pauli.SignTerms:
-    """Compute the stabilizers of a range of groups of qubits.
+    """Compute the stabilizers of a range of qubits that is provided as an array of
+    arrays of qubits. The given arrays will be concatenated in the given order.
 
     Args:
         groups_prep_func: A Guppy function that prepares all the qubit groups.
