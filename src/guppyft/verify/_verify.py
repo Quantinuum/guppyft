@@ -76,19 +76,21 @@ def _compute_stabilisers(
             state_output(f"group_{i}", groups[i])
             discard_array(groups[i])
 
-        # Hack
+        # A hack to get a state_output over all groups together but avoid reforming them
+        # into a single array. Used in conjunction with modifying the specified qubits
+        # of the final simulation state below, which works because stabilizer extraction
+        # is delayed until the respective call.
         qb_array = empty_qubit_array()
         state_output("total", qb_array)
         qb_array.discard_all_taken()
 
     states_dict = _invoke_selene_stim(main, num_selene_qubits)
 
-    # This is a hack so that we can get a state_output over all blocks
+    # See explanation above
     total = states_dict["total"]
     total.specified_qubits = [
         q for i in range(n_groups) for q in states_dict[f"group_{i}"].specified_qubits
     ]
-    ########
 
     stab_list = states_dict["total"].get_reduced_stabilizers()
     return stabilizerlist_to_signterms(stab_list)
