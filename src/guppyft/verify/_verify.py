@@ -178,25 +178,19 @@ def _count_blocks_state(
     semantic_function: SemanticStabilizerState | SemanticStabilizerStateDouble,
     impl_function: ImplementationStabilizerState | ImplementationStabilizerStateDouble,
 ) -> int:
-    from guppylang_internals.definition.function import RawFunctionDef
+    sem_sig = inspect.signature(semantic_function.wrapped.python_func)  # type: ignore[attr-defined]
+    impl_sig = inspect.signature(impl_function.wrapped.python_func)  # type: ignore[attr-defined]
 
-    match (semantic_function.wrapped, impl_function.wrapped):
-        case (
-            RawFunctionDef(python_func=sem_func),
-            RawFunctionDef(python_func=impl_func),
-        ):
-            sem_return = inspect.signature(sem_func).return_annotation
-            impl_return = inspect.signature(impl_func).return_annotation
+    sem_return = sem_sig.return_annotation
+    impl_return = impl_sig.return_annotation
 
-            if (get_origin(sem_return) is tuple) ^ (get_origin(impl_return) is tuple):
-                raise TypeError(
-                    "semantic_function and impl_function have incompatible signatures"
-                )
-            if get_origin(sem_return) is tuple:
-                return len(get_args(sem_return))
-            return 1
-        case _:
-            raise TypeError("Only full Guppy function definitions are supported")
+    if (get_origin(sem_return) is tuple) ^ (get_origin(impl_return) is tuple):
+        raise TypeError(
+            "semantic_function and impl_function have incompatible signatures"
+        )
+    if get_origin(sem_return) is tuple:
+        return len(get_args(sem_return))
+    return 1
 
 
 @overload
