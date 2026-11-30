@@ -1,5 +1,5 @@
 import inspect
-from typing import Literal, get_args, get_origin, no_type_check, overload
+from typing import get_args, get_origin, no_type_check, overload
 
 from guppylang import array, comptime, guppy
 from guppylang.defs import GuppyFunctionDefinition
@@ -174,46 +174,23 @@ def _compute_stabilizers_unitary[**B](
     )
 
 
-# TODO: can we clean up this nasty signature hacking function?
-@overload
-def _count_blocks_state(
-    semantic_function: SemanticStabilizerState,
-    impl_function: ImplementationStabilizerState,
-) -> Literal[1]: ...
-@overload
-def _count_blocks_state(
-    semantic_function: SemanticStabilizerStateDouble,
-    impl_function: ImplementationStabilizerStateDouble,
-) -> Literal[2]: ...
 def _count_blocks_state(
     semantic_function: SemanticStabilizerState | SemanticStabilizerStateDouble,
     impl_function: ImplementationStabilizerState | ImplementationStabilizerStateDouble,
 ) -> int:
-    # Get the return type of semantic_function.
-    sem_return_annotation = inspect.signature(
-        semantic_function.wrapped.python_func  # type: ignore[attr-defined]
-    ).return_annotation
+    sem_sig = inspect.signature(semantic_function.wrapped.python_func)  # type: ignore[attr-defined]
+    impl_sig = inspect.signature(impl_function.wrapped.python_func)  # type: ignore[attr-defined]
 
-    impl_return_annotation = inspect.signature(
-        impl_function.wrapped.python_func  # type: ignore[attr-defined]
-    ).return_annotation
+    sem_return = sem_sig.return_annotation
+    impl_return = impl_sig.return_annotation
 
-    if get_origin(sem_return_annotation) is tuple:
-        if get_origin(impl_return_annotation) is not tuple:
-            raise TypeError(
-                "semantic_function and impl_function have incompatible signatures"
-            )
-        # Get the size of the tuple used in the return type. Assumes fixed size.
-        size = len(get_args(sem_return_annotation))
-        if size > 2:
-            raise TypeError(
-                "semantic_function has an unsupported return type."
-                f" Only tuples of length two are supported. Got {size}."
-            )
-        return 2
-    # If the state prep function does not return a tuple, it represents a single block.
-    else:
-        return 1
+    if (get_origin(sem_return) is tuple) ^ (get_origin(impl_return) is tuple):
+        raise TypeError(
+            "semantic_function and impl_function have incompatible signatures"
+        )
+    if get_origin(sem_return) is tuple:
+        return len(get_args(sem_return))
+    return 1
 
 
 @overload
@@ -255,7 +232,7 @@ def _compute_state_prep_tableaux(
     Returns:
         A pair of stabilizer tableaux made up of signed Pauli terms.
     """
-    num_blocks = _count_blocks_state(semantic_function, impl_function)  # type: ignore[arg-type]
+    num_blocks = _count_blocks_state(semantic_function, impl_function)
     if num_blocks not in (1, 2):
         raise TypeError(
             "Unsupported number of code block parameters in semantic_function."
@@ -385,16 +362,6 @@ def valid_stabilizer_state_preparation(
     return sem_stabilizers == impl_stabilizers
 
 
-@overload
-def _count_blocks_unitary(
-    semantic_function: SemanticCliffordUnitary,
-    impl_function: ImplementationCliffordUnitary,
-) -> Literal[1]: ...
-@overload
-def _count_blocks_unitary(
-    semantic_function: SemanticCliffordUnitaryDouble,
-    impl_function: ImplementationCliffordUnitaryDouble,
-) -> Literal[2]: ...
 def _count_blocks_unitary(
     semantic_function: SemanticCliffordUnitary | SemanticCliffordUnitaryDouble,
     impl_function: ImplementationCliffordUnitary | ImplementationCliffordUnitaryDouble,
@@ -405,8 +372,7 @@ def _count_blocks_unitary(
         raise TypeError(
             "semantic_function and impl_function have incompatible signatures"
         )
-    num_blocks = len(sem_signature.parameters)
-    return num_blocks
+    return len(sem_signature.parameters)
 
 
 @overload
@@ -455,7 +421,7 @@ def _compute_clifford_tableaux(
     Returns:
         A pair of Clifford tableaux made up of signed Pauli terms.
     """
-    num_blocks = _count_blocks_unitary(semantic_function, impl_function)  # type: ignore[arg-type]
+    num_blocks = _count_blocks_unitary(semantic_function, impl_function)
     n_physical_choi_qubits = 2 * num_blocks * code_definition.n_physical_qubits
     if num_blocks not in (1, 2):
         raise TypeError(
