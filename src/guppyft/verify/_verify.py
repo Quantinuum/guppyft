@@ -174,46 +174,29 @@ def _compute_stabilizers_unitary[**B](
     )
 
 
-# TODO: can we clean up this nasty signature hacking function?
-@overload
-def _count_blocks_state(
-    semantic_function: SemanticStabilizerState,
-    impl_function: ImplementationStabilizerState,
-) -> Literal[1]: ...
-@overload
-def _count_blocks_state(
-    semantic_function: SemanticStabilizerStateDouble,
-    impl_function: ImplementationStabilizerStateDouble,
-) -> Literal[2]: ...
 def _count_blocks_state(
     semantic_function: SemanticStabilizerState | SemanticStabilizerStateDouble,
     impl_function: ImplementationStabilizerState | ImplementationStabilizerStateDouble,
 ) -> int:
-    # Get the return type of semantic_function.
-    sem_return_annotation = inspect.signature(
-        semantic_function.wrapped.python_func  # type: ignore[attr-defined]
-    ).return_annotation
+    from guppylang_internals.definition.function import RawFunctionDef
 
-    impl_return_annotation = inspect.signature(
-        impl_function.wrapped.python_func  # type: ignore[attr-defined]
-    ).return_annotation
+    match (semantic_function.wrapped, impl_function.wrapped):
+        case (
+            RawFunctionDef(python_func=sem_func),
+            RawFunctionDef(python_func=impl_func),
+        ):
+            sem_return = inspect.signature(sem_func).return_annotation
+            impl_return = inspect.signature(impl_func).return_annotation
 
-    if get_origin(sem_return_annotation) is tuple:
-        if get_origin(impl_return_annotation) is not tuple:
-            raise TypeError(
-                "semantic_function and impl_function have incompatible signatures"
-            )
-        # Get the size of the tuple used in the return type. Assumes fixed size.
-        size = len(get_args(sem_return_annotation))
-        if size > 2:
-            raise TypeError(
-                "semantic_function has an unsupported return type."
-                f" Only tuples of length two are supported. Got {size}."
-            )
-        return 2
-    # If the state prep function does not return a tuple, it represents a single block.
-    else:
-        return 1
+            if (get_origin(sem_return) is tuple) ^ (get_origin(impl_return) is tuple):
+                raise TypeError(
+                    "semantic_function and impl_function have incompatible signatures"
+                )
+            if get_origin(sem_return) is tuple:
+                return len(get_args(sem_return))
+            return 1
+        case _:
+            raise TypeError("Only full Guppy function definitions are supported")
 
 
 @overload
@@ -255,7 +238,7 @@ def _compute_state_prep_tableaux(
     Returns:
         A pair of stabilizer tableaux made up of signed Pauli terms.
     """
-    num_blocks = _count_blocks_state(semantic_function, impl_function)  # type: ignore[arg-type]
+    num_blocks = _count_blocks_state(semantic_function, impl_function)
     if num_blocks not in (1, 2):
         raise TypeError(
             "Unsupported number of code block parameters in semantic_function."
