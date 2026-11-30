@@ -38,13 +38,13 @@ def _invoke_selene_stim(
     return seeded_stim_instance.extract_states_dict(output)
 
 
-_GROUP_SIZE = guppy.type_var("_GROUP_SIZE")
-_N_GROUPS = guppy.type_var("_N_GROUPS")
+_INNER_ARRAY_SIZE = guppy.type_var("_INNER_ARRAY_SIZE")
+_N_ARRAYS = guppy.type_var("_N_ARRAYS")
 
 
 def _compute_stabilisers(
-    groups_prep_func: GuppyFunctionDefinition[
-        [], array[array[qubit, _GROUP_SIZE], _N_GROUPS]  # type: ignore[valid-type]
+    qubit_prep_func: GuppyFunctionDefinition[
+        [], array[array[qubit, _INNER_ARRAY_SIZE], _N_ARRAYS]  # type: ignore[valid-type]
     ],
     *,
     n_groups: int,
@@ -54,7 +54,7 @@ def _compute_stabilisers(
     arrays of qubits. The given arrays will be concatenated in the given order.
 
     Args:
-        groups_prep_func: A Guppy function that prepares all the qubit groups.
+        qubit_prep_func: A Guppy function that prepares all the qubit groups.
         n_groups: Number of blocks prepared by the state preparation.
         num_selene_qubits: An upper bound for the number of qubits used in
             `groups_prep_func`.
@@ -72,7 +72,7 @@ def _compute_stabilisers(
     @guppy.comptime
     @no_type_check
     def main() -> None:
-        groups = groups_prep_func()
+        groups = qubit_prep_func()
         for i in range(n_groups):
             state_output(f"group_{i}", groups[i])
             discard_array(groups[i])
