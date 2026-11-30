@@ -1,5 +1,5 @@
 import inspect
-from typing import Literal, get_args, get_origin, no_type_check, overload
+from typing import get_args, get_origin, no_type_check, overload
 
 from guppylang import array, comptime, guppy
 from guppylang.defs import GuppyFunctionDefinition
@@ -362,16 +362,6 @@ def valid_stabilizer_state_preparation(
     return sem_stabilizers == impl_stabilizers
 
 
-@overload
-def _count_blocks_unitary(
-    semantic_function: SemanticCliffordUnitary,
-    impl_function: ImplementationCliffordUnitary,
-) -> Literal[1]: ...
-@overload
-def _count_blocks_unitary(
-    semantic_function: SemanticCliffordUnitaryDouble,
-    impl_function: ImplementationCliffordUnitaryDouble,
-) -> Literal[2]: ...
 def _count_blocks_unitary(
     semantic_function: SemanticCliffordUnitary | SemanticCliffordUnitaryDouble,
     impl_function: ImplementationCliffordUnitary | ImplementationCliffordUnitaryDouble,
@@ -382,8 +372,7 @@ def _count_blocks_unitary(
         raise TypeError(
             "semantic_function and impl_function have incompatible signatures"
         )
-    num_blocks = len(sem_signature.parameters)
-    return num_blocks
+    return len(sem_signature.parameters)
 
 
 @overload
@@ -432,7 +421,7 @@ def _compute_clifford_tableaux(
     Returns:
         A pair of Clifford tableaux made up of signed Pauli terms.
     """
-    num_blocks = _count_blocks_unitary(semantic_function, impl_function)  # type: ignore[arg-type]
+    num_blocks = _count_blocks_unitary(semantic_function, impl_function)
     n_physical_choi_qubits = 2 * num_blocks * code_definition.n_physical_qubits
     if num_blocks not in (1, 2):
         raise TypeError(
