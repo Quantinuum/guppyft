@@ -74,15 +74,20 @@ def test_encode_traces(monkeypatch: pytest.MonkeyPatch, as_bytes: bool) -> None:
         implementation.append(("deserialise_product", []))
 
     assert get_trace_structure(spans) == [
-        ("compile_function", []),
-        ("computational_passes", []),
-        ("logical_compilation", []),
-        ("logical_passes", []),
         (
-            "implement_ops",
+            "encode",
             [
-                ("spec_gen", []),
-                ("implement_ops_invoke", implementation),
+                ("compile_function", []),
+                ("computational_passes", []),
+                ("computational_to_logical", []),
+                ("logical_passes", []),
+                (
+                    "implement_ops_call",
+                    [
+                        ("spec_gen", []),
+                        ("implement_ops", implementation),
+                    ],
+                ),
             ],
-        ),
+        )
     ]

@@ -15,7 +15,7 @@ from tket.extensions import measurement
 
 from guppyft._bindings import RsHugr
 from guppyft._bindings import _implement_ops as _implement_ops_binding
-from guppyft._trace import tracing
+from guppyft._trace import trace_function, tracing
 from guppyft._util import get_link_name
 
 from ._util import to_rs_hugr
@@ -219,6 +219,7 @@ def implement_ops(
 def implement_ops(
     hugr_pkg: Package, spec: ImplementOpsSpec, *, as_bytes: bool
 ) -> Package | bytes: ...
+@trace_function("implement_ops")
 def implement_ops(
     hugr_pkg: Package, spec: ImplementOpsSpec, *, as_bytes: bool = False
 ) -> Package | bytes:
@@ -304,6 +305,7 @@ class ImplementOps:
     def __call__(self, pkg: Package, *, as_bytes: Literal[True]) -> bytes: ...
     @overload
     def __call__(self, pkg: Package, *, as_bytes: bool) -> Package | bytes: ...
+    @trace_function("implement_ops_call")
     def __call__(self, pkg: Package, as_bytes: bool = False) -> Package | bytes:
         return self._runner(pkg, as_bytes)
 
@@ -318,7 +320,6 @@ class ImplementOps:
         def _runner(pkg: Package, as_bytes: bool) -> Package | bytes:
             with tracing("spec_gen"):
                 spec = spec_gen(pkg)
-            with tracing("implement_ops_invoke"):
-                return implement_ops(pkg, spec, as_bytes=as_bytes)
+            return implement_ops(pkg, spec, as_bytes=as_bytes)
 
         return ImplementOps(_runner)

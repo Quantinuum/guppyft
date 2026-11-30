@@ -196,7 +196,7 @@ def encode(
             pkg.modules[0] = tket_pass(pkg.modules[0], inplace=False)
 
     # 2. Lower computational -> logical
-    with tracing("computation_to_logical"):
+    with tracing("computational_to_logical"):
         if spec.compile is not None:
             pkg = spec.compile(pkg)
 
@@ -207,8 +207,7 @@ def encode(
 
     # 4. Lower logical -> physical
     if spec.implement_ops is not None:
-        with tracing("implement_ops"):
-            pkg_maybe_bytes = spec.implement_ops(pkg, as_bytes=as_bytes)
+        pkg_maybe_bytes = spec.implement_ops(pkg, as_bytes=as_bytes)
     else:
         pkg_maybe_bytes = pkg
 
