@@ -45,20 +45,6 @@ from _pytest.reports import TestReport
 from coverage import Coverage, CoverageData
 
 
-def serialize_report(item: Item, rep: TestReport) -> Any:
-    d = item.ihook.pytest_report_to_serializable(config=item.config, report=rep)
-    d["longrepr"] = (
-        str(rep.longrepr) if hasattr(rep.longrepr, "toterminal") else rep.longrepr
-    )
-
-    for name in d:
-        if isinstance(d[name], os.PathLike):
-            d[name] = os.fspath(d[name])
-        elif name == "result":
-            d[name] = None  # for now
-    return d
-
-
 def pytest_addoption(parser: pytest.Parser) -> None:
     group = parser.getgroup("forked", "forked subprocess test execution")
     group.addoption(
@@ -84,12 +70,15 @@ def pytest_addoption(parser: pytest.Parser) -> None:
 def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line("markers", "forked: Run in a fresh Python interpreter.")
     if config.getoption("forked_nodeid") is not None:
+        # Disable XML generation even if --junitxml was provided, otherwise children
+        # race to overwrite the file. Their reports are dumped by the parent anyway.
         config.option.xmlpath = None
 
 
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[Item]) -> None:
     if (nodeid := config.getoption("forked_nodeid")) is not None:
+        # Entrypoint when pytest is invoked by this plugin / inner invocation
         selected = [item for item in items if item.nodeid == nodeid]
         if not selected:
             raise pytest.UsageError(f"Isolated test was not collected: {nodeid}")
@@ -102,22 +91,38 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[Item]) -> N
 @pytest.hookimpl(tryfirst=True)
 def pytest_runtest_protocol(item: Item, nextitem: Item | None) -> bool | None:
     if (report_path := item.config.getoption("forked_report")) is not None:
+        # Entrypoint when pytest is invoked by this plugin / inner invocation
         reports = runner.runtestprotocol(item, nextitem=nextitem)
         report_path.write_bytes(
-            marshal.dumps([serialize_report(item, x) for x in reports])
+            marshal.dumps([_serialize_report(item, x) for x in reports])
         )
         return True
 
     if item.config.getvalue("forked") or item.get_closest_marker("forked"):
+        # Entrypoint when pytest is not invoked by this plugin / outer invocation
         ihook = item.ihook
         ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
-        reports = forked_run_report(item)
+        reports = _forked_run_report(item)
         for rep in reports:
             ihook.pytest_runtest_logreport(report=rep)
         item.session._setupstate.teardown_exact(nextitem)
         ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
         return True
     return None
+
+
+def _serialize_report(item: Item, rep: TestReport) -> Any:
+    d = item.ihook.pytest_report_to_serializable(config=item.config, report=rep)
+    d["longrepr"] = (
+        str(rep.longrepr) if hasattr(rep.longrepr, "toterminal") else rep.longrepr
+    )
+
+    for name in d:
+        if isinstance(d[name], os.PathLike):
+            d[name] = os.fspath(d[name])
+        elif name == "result":
+            d[name] = None  # for now
+    return d
 
 
 class _ForkedResult:
@@ -130,7 +135,7 @@ class _ForkedResult:
         self.err = ""
 
 
-def forked_run_report(item: Item) -> list[TestReport]:
+def _forked_run_report(item: Item) -> list[TestReport]:
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir = Path(tmpdir)
         stdout_path = tmpdir / "stdout"
@@ -155,7 +160,7 @@ def forked_run_report(item: Item) -> list[TestReport]:
         ]
         env = os.environ.copy()
         env["PYTHONPATH"] = os.pathsep.join(str(Path(p).resolve()) for p in sys.path)
-        cov = Coverage.current()
+        cov = Coverage.current()  # For compatibility with pytest-cov
         if cov is not None and item.config.pluginmanager.hasplugin("_cov"):
             env["COVERAGE_FILE"] = str(tmpdir / ".coverage")
             args.extend(["--cov-append", "--cov-report=", "--cov-fail-under=0"])
@@ -194,10 +199,10 @@ def forked_run_report(item: Item) -> list[TestReport]:
 
     if result.exitstatus == pytest.ExitCode.INTERRUPTED:
         pytest.exit(f"isolated test item {item} was interrupted")
-    return [report_process_crash(item, result)]
+    return [_report_process_crash(item, result)]
 
 
-def report_process_crash(item: Item, result: _ForkedResult) -> TestReport:
+def _report_process_crash(item: Item, result: _ForkedResult) -> TestReport:
     path, lineno, _ = item.location
 
     if result.signal:
