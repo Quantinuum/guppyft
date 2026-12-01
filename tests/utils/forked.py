@@ -1,33 +1,117 @@
-"""A utility plugin for pytest to fork processes. Use via the @pytest.mark.forked
-decorator.
+"""Run tests in fresh interpreters via @pytest.mark.forked or --forked.
+
+Uses fresh interpreters to avoid inheriting native thread pools without their worker
+threads.
 
 Attribution: This is a copy of the (inactive) `pytest-forked` project, simplified to
-fix issues with pytest 9.2.0 compatibility and raising code standards to our minimum
-Python version.
+fix issues with pytest 9.2.0 compatibility and native thread pools as well as raising
+code standards to our minimum Python version. The original project was provided under
+the MIT license, so this file is provided under the MIT license as well:
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
 """
 
+import argparse
 import marshal
-import multiprocessing
 import os
 import signal
+import subprocess
 import sys
 import tempfile
 import warnings
-from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 from _pytest import runner
-from _pytest._code import getfslineno
 from _pytest.nodes import Item
 from _pytest.reports import TestReport
-
-EXITSTATUS_EXCEPTION = 3
-EXITSTATUS_TESTEXIT = 4
+from coverage import Coverage, CoverageData
 
 
-def serialize_report(item: Item, rep: TestReport) -> Any:
+def pytest_addoption(parser: pytest.Parser) -> None:
+    group = parser.getgroup("forked", "forked subprocess test execution")
+    group.addoption(
+        "--forked",
+        action="store_true",
+        dest="forked",
+        default=False,
+        help="run each test in a fresh Python interpreter",
+    )
+    # Options required to run individual tests with the plugin
+    group.addoption(
+        "--forked-nodeid",
+        help=argparse.SUPPRESS,
+    )
+    group.addoption(
+        "--forked-report",
+        type=Path,
+        help=argparse.SUPPRESS,
+    )
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_configure(config: pytest.Config) -> None:
+    config.addinivalue_line("markers", "forked: Run in a fresh Python interpreter.")
+    if config.getoption("forked_nodeid") is not None:
+        # Disable XML generation even if --junitxml was provided, otherwise children
+        # race to overwrite the file. Their reports are dumped by the parent anyway.
+        config.option.xmlpath = None
+
+
+@pytest.hookimpl(trylast=True)
+def pytest_collection_modifyitems(config: pytest.Config, items: list[Item]) -> None:
+    if (nodeid := config.getoption("forked_nodeid")) is not None:
+        # Entrypoint when pytest is invoked by this plugin / inner invocation
+        selected = [item for item in items if item.nodeid == nodeid]
+        if not selected:
+            raise pytest.UsageError(f"Isolated test was not collected: {nodeid}")
+        config.hook.pytest_deselected(
+            items=[item for item in items if item.nodeid != nodeid]
+        )
+        items[:] = selected
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_runtest_protocol(item: Item, nextitem: Item | None) -> bool | None:
+    if (report_path := item.config.getoption("forked_report")) is not None:
+        # Entrypoint when pytest is invoked by this plugin / inner invocation
+        reports = runner.runtestprotocol(item, nextitem=nextitem)
+        report_path.write_bytes(
+            marshal.dumps([_serialize_report(item, x) for x in reports])
+        )
+        return True
+
+    if item.config.getvalue("forked") or item.get_closest_marker("forked"):
+        # Entrypoint when pytest is not invoked by this plugin / outer invocation
+        ihook = item.ihook
+        ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
+        reports = _forked_run_report(item)
+        for rep in reports:
+            ihook.pytest_runtest_logreport(report=rep)
+        item.session._setupstate.teardown_exact(nextitem)
+        ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
+        return True
+    return None
+
+
+def _serialize_report(item: Item, rep: TestReport) -> Any:
     d = item.ihook.pytest_report_to_serializable(config=item.config, report=rep)
     d["longrepr"] = (
         str(rep.longrepr) if hasattr(rep.longrepr, "toterminal") else rep.longrepr
@@ -41,168 +125,85 @@ def serialize_report(item: Item, rep: TestReport) -> Any:
     return d
 
 
-def pytest_addoption(parser: pytest.Parser) -> None:
-    group = parser.getgroup("forked", "forked subprocess test execution")
-    group.addoption(
-        "--forked",
-        action="store_true",
-        dest="forked",
-        default=False,
-        help="box each test run in a separate process (unix)",
-    )
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_load_initial_conftests(
-    early_config: pytest.Config, parser: pytest.Parser, args: Any
-) -> None:
-    early_config.addinivalue_line("markers", "forked: Always fork for this test.")
-
-
-@pytest.hookimpl(tryfirst=True)
-def pytest_runtest_protocol(item: Item, nextitem: Item | None) -> bool | None:
-    if item.config.getvalue("forked") or item.get_closest_marker("forked"):
-        ihook = item.ihook
-        ihook.pytest_runtest_logstart(nodeid=item.nodeid, location=item.location)
-        reports = forked_run_report(item)
-        for rep in reports:
-            ihook.pytest_runtest_logreport(report=rep)
-        item.session._setupstate.teardown_exact(nextitem)
-        ihook.pytest_runtest_logfinish(nodeid=item.nodeid, location=item.location)
-        return True
-    return None
-
-
 class _ForkedResult:
-    """Mimics py.process.ForkedFunc result object."""
+    """Outcome and output from an isolated test process."""
 
     def __init__(self) -> None:
-        self.retval: bytes | None = None
         self.exitstatus = 0
         self.signal = 0
         self.out = ""
         self.err = ""
 
 
-def _worker(
-    runforked_fn: Callable[[], bytes],
-    stdout_path: Path,
-    stderr_path: Path,
-    retval_path: Path,
-) -> None:
-    """
-    Child process entry point.
-    Redirects OS-level fds 1 and 2 to files before running the test,
-    so output is captured even if the process is killed by a signal.
-    """
-
-    # Redirect stdout/stderr at the OS fd level (survives hard crashes)
-    stdout_fd = os.open(stdout_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
-    stderr_fd = os.open(stderr_path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC)
-    os.dup2(stdout_fd, 1)
-    os.dup2(stderr_fd, 2)
-    os.close(stdout_fd)
-    os.close(stderr_fd)
-
-    # redirect Python-level streams so print() etc. work
-    sys.stdout = stdout_path.open(mode="w", buffering=1)
-    sys.stderr = stderr_path.open(mode="w", buffering=1)
-
-    try:
-        retval_path.write_bytes(runforked_fn())
-    except KeyboardInterrupt:
-        os._exit(EXITSTATUS_TESTEXIT)
-    except SystemExit as e:
-        code = e.code if e.code is not None else 0
-        os._exit(int(code))
-    except Exception as e:  # noqa: BLE001
-        sys.stderr.write(str(e))
-        os._exit(EXITSTATUS_EXCEPTION)
-    finally:
-        try:
-            sys.stdout.flush()
-            sys.stderr.flush()
-        except Exception as e:  # noqa: BLE001
-            sys.stderr.write(f"Error during flush of stdout and stderr: {e}")
-
-    os._exit(0)
-
-
-def forked_run_report(item: Item) -> list[TestReport]:
-    def run_forked() -> bytes:
-        try:
-            reports = runner.runtestprotocol(item, log=False)
-        except KeyboardInterrupt:
-            os._exit(EXITSTATUS_TESTEXIT)
-        return marshal.dumps([serialize_report(item, x) for x in reports])
-
-    # Use temp files for stdout/stderr — captured at OS fd level, so they
-    # survive a SIGKILL/SIGTERM just like the original ForkedFunc did.
+def _forked_run_report(item: Item) -> list[TestReport]:
     with tempfile.TemporaryDirectory() as tmpdir:
         tmpdir = Path(tmpdir)
         stdout_path = tmpdir / "stdout"
         stderr_path = tmpdir / "stderr"
         retval_path = tmpdir / "return_value"
+        args = [
+            sys.executable,
+            "-m",
+            "pytest",
+            *item.config.invocation_params.args,
+            "-p",
+            __name__,
+            "-n",
+            "0",
+            "--dist=no",
+            "--basetemp",
+            str(tmpdir / "pytest"),
+            "--forked-nodeid",
+            item.nodeid,
+            "--forked-report",
+            str(retval_path),
+        ]
+        env = os.environ.copy()
+        env["PYTHONPATH"] = os.pathsep.join(str(Path(p).resolve()) for p in sys.path)
+        cov = Coverage.current()  # For compatibility with pytest-cov
+        if cov is not None and item.config.pluginmanager.hasplugin("_cov"):
+            env["COVERAGE_FILE"] = str(tmpdir / ".coverage")
+            args.extend(["--cov-append", "--cov-report=", "--cov-fail-under=0"])
 
-        # Pre-create files so reads don't fail if child never writes
-        stdout_path.touch(exist_ok=True)
-        stderr_path.touch(exist_ok=True)
-
-        ctx = multiprocessing.get_context("fork")
-        proc = ctx.Process(
-            target=_worker,
-            args=(run_forked, stdout_path, stderr_path, retval_path),
-        )
-        proc.start()
-        proc.join()
+        # Preserve collection-time imports, but run only this item in the child.
+        with stdout_path.open("w") as stdout, stderr_path.open("w") as stderr:
+            proc = subprocess.run(  # noqa: S603
+                args,
+                cwd=item.config.invocation_params.dir,
+                env=env,
+                stdout=stdout,
+                stderr=stderr,
+                check=False,
+            )
 
         result = _ForkedResult()
-        result.exitstatus = proc.exitcode if proc.exitcode is not None else 0
+        result.exitstatus = proc.returncode
+        if proc.returncode < 0:
+            result.signal = -proc.returncode
+        result.out = stdout_path.read_text()
+        result.err = stderr_path.read_text()
 
-        # Decode signal number from exit code the same way waitpid does:
-        # multiprocessing sets exitcode = -signum for signal-killed children
-        if proc.exitcode is not None and proc.exitcode < 0:
-            result.signal = -proc.exitcode
+        if cov is not None and (tmpdir / ".coverage").exists():
+            data = CoverageData(basename=str(tmpdir / ".coverage"))
+            data.read()
+            cov.get_data().update(data)
 
-        # Read captured output — available even after a crash
-        try:
-            result.out = stdout_path.read_text()
-        except OSError:
-            result.out = ""
+        if (
+            proc.returncode in (pytest.ExitCode.OK, pytest.ExitCode.TESTS_FAILED)
+            and retval_path.exists()
+        ):
+            return [
+                item.ihook.pytest_report_from_serializable(config=item.config, data=x)
+                for x in marshal.loads(retval_path.read_bytes())  # noqa: S302
+            ]
 
-        try:
-            result.err = stderr_path.read_text()
-        except OSError:
-            result.err = ""
-
-        # Read return value only if child exited cleanly (no signal, no error)
-        if result.signal == 0 and result.exitstatus == 0:
-            try:
-                if retval_data := retval_path.read_bytes():
-                    result.retval = retval_data
-            except OSError:
-                result.retval = None
-
-    if result.retval is not None:
-        return [TestReport(**x) for x in marshal.loads(result.retval)]  # noqa: S302
-    else:
-        if result.exitstatus == EXITSTATUS_TESTEXIT:
-            pytest.exit(f"forked test item {item} raised Exit")
-        return [report_process_crash(item, result)]
+    if result.exitstatus == pytest.ExitCode.INTERRUPTED:
+        pytest.exit(f"isolated test item {item} was interrupted")
+    return [_report_process_crash(item, result)]
 
 
-def report_process_crash(item: Item, result: _ForkedResult) -> TestReport:
-    try:
-        path, lineno = getfslineno(item)
-    except Exception:  # noqa: BLE001
-        lineno = -1
-    finally:
-        if lineno == -1:
-            # getfslineno returns -1 when called from the parent process on an item
-            # whose source is only resolvable in the child. Use the item's own
-            # location (nodeid path + fspath) which is always populated by pytest.
-            path = getattr(item, "fspath", None) or item.nodeid.split("::")[0]
-            lineno = item.location[1] if item.location[1] is not None else 0
+def _report_process_crash(item: Item, result: _ForkedResult) -> TestReport:
+    path, lineno, _ = item.location
 
     if result.signal:
         try:
@@ -219,10 +220,14 @@ def report_process_crash(item: Item, result: _ForkedResult) -> TestReport:
         )
         info = info_bare
 
-    # Manufacture a new call failure to attach (otherwise free floating) failure info to
-    call = runner.CallInfo.from_call(lambda: 0 / 0, when="???")  # type: ignore[arg-type]
-    call.excinfo = info  # type: ignore[assignment]
-    rep = runner.pytest_runtest_makereport(item, call)  # type: ignore[arg-type]
+    rep = TestReport(
+        nodeid=item.nodeid,
+        location=item.location,
+        keywords=dict.fromkeys(item.keywords, 1),
+        outcome="failed",
+        longrepr=info,
+        when="call",
+    )
     if result.out:
         rep.sections.append(("captured stdout", result.out))
     if result.err:
