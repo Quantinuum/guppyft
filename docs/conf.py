@@ -20,6 +20,7 @@ author = "Quantinuum"
 
 extensions = [
     "sphinx.ext.autodoc",
+    "sphinx_autodoc_typehints",
     "sphinx.ext.coverage",
     "sphinx.ext.viewcode",
     "sphinx.ext.autosummary",
@@ -57,6 +58,7 @@ myst_heading_anchors = 2
 # https://www.sphinx-doc.org/en/master/usage/extensions/autosummary.html
 
 # __all__ dictates which classes and functions are documented for a module
+# The module template lists public submodules independently of __all__.
 autosummary_ignore_module_all = False  # Respect __all__ if specified
 
 

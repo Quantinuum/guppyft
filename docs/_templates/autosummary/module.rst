@@ -43,13 +43,14 @@
    {% endif %}
    {% endblock %}
 
+.. rubric:: {{ _('Modules') }}
 {% block modules %}
-{% if modules %}
+{% for item in all_modules if not item.startswith('_') %}
+{% if loop.first %}
 .. autosummary::
    :toctree:
    :recursive:
-{% for item in modules %}
+{% endif %}
    {{ item }}
 {%- endfor %}
-{% endif %}
 {% endblock %}
