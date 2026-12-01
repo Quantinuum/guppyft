@@ -93,8 +93,8 @@ jobs:
     strategy:
       matrix:
         group:
-        - { py: "3.12", coverage: false }
-        - { py: "3.14", coverage: true }
+          - { py: "3.12", coverage: false }
+          - { py: "3.14", coverage: true }
       fail-fast: false
 
     steps:
@@ -113,7 +113,7 @@ jobs:
 
       - name: Run tests
         if: ${{ !matrix.group.coverage }}
-        run: uv run pytest -n auto
+        run: uv run pytest -n auto -vv --durations=30
 
       - name: Run Python tests with coverage
         if: ${{ matrix.group.coverage }}
