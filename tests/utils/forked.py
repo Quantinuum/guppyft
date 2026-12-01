@@ -6,7 +6,7 @@ threads.
 Attribution: This is a copy of the (inactive) `pytest-forked` project, simplified to
 fix issues with pytest 9.2.0 compatibility and native thread pools as well as raising
 code standards to our minimum Python version. The original project was provided under
-the MIT license, so this file is provided under the MIT license as well:
+the MIT license, so we include its permission notice below:
 
   Permission is hereby granted, free of charge, to any person obtaining a copy
   of this software and associated documentation files (the "Software"), to deal
