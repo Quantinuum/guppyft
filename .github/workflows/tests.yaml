@@ -93,8 +93,8 @@ jobs:
     strategy:
       matrix:
         group:
-          - { py: "3.12", coverage: false }
-          - { py: "3.14", coverage: true }
+        - { py: "3.12", coverage: false }
+        - { py: "3.14", coverage: true }
       fail-fast: false
 
     steps:
