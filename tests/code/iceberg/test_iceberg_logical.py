@@ -90,7 +90,7 @@ def test_exported_extensions() -> None:
         "pre_block": iceberg_types.iceberg_pre_block_def,
         "qubit": iceberg_types.iceberg_qubit_def,
     }
-    assert len(ops_extn.operations) == 63
+    assert len(ops_extn.operations) == 62
     assert str(ops_extn.version) == "0.5.1"
     for op_name, op_def in ops_extn.operations.items():
         assert op_def == iceberg_ops.__getattribute__(f"{op_name}_def")
@@ -130,7 +130,6 @@ def test_exported_extensions() -> None:
         "pauli_exp_z_all_except_x_at",
         "try_measure_one_x",
         "try_measure_one_z",
-        "measure_one_z",
         "xx_intrablock",
         "yy_intrablock",
         "zz_intrablock",
@@ -457,7 +456,7 @@ def test_dynamic_qubit_bindings_resolve_and_normalize() -> None:
         else:
             allocated.unwrap_nothing()
         free_dynq(q0)
-        result("consuming_z", q1.measure_z().read())
+        q1.measure_z().read()
 
     h = main.compile().modules[0]
     InlineFunctions()(h, inplace=True)

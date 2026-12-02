@@ -1248,21 +1248,6 @@ class IcebergOpsExtension:
             ),
         )
 
-    @functools.cached_property
-    def measure_one_z_def(self) -> OpDef:
-        """Request a Z measurement of a logical slot being released."""
-        return self().get_op("measure_one_z")
-
-    def measure_one_z(self, k: int) -> ExtOp:
-        """Request a Z measurement of a logical slot in a block of size ``k``."""
-        block_type = _ICEBERG_TYPES.iceberg_block(k)
-        return self.measure_one_z_def.instantiate(
-            args=[BoundedNatArg(k)],
-            concrete_signature=FunctionType(
-                [block_type, _IDX_T], [_MEAS_T, block_type]
-            ),
-        )
-
     # alloc_dynq
 
     @functools.cached_property

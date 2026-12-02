@@ -134,8 +134,6 @@ pub enum IcebergOpDef {
     try_measure_one_x,
     /// Fallible non-destructive measurement of one qubit in the Z basis.
     try_measure_one_z,
-    /// Request a Z measurement of a logical slot being released.
-    measure_one_z,
     /// Allocate a dynamic logical qubit in the zero state.
     alloc_dynq,
     /// Try to allocate a dynamic logical qubit in the zero state.
@@ -479,14 +477,6 @@ impl MakeOpDef for IcebergOpDef {
                 ),
             )
             .into(),
-            measure_one_z => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec_of_blocks_and_ints_and_angles(1, 1, 0),
-                    vec![measurement_type(), block_tv(0)],
-                ),
-            )
-            .into(),
             alloc_dynq => Signature::new(vec![], vec![dynamic_logical_qubit_type()]).into(),
             try_alloc_dynq => Signature::new(
                 vec![],
@@ -580,7 +570,7 @@ mod tests {
     fn test_iceberg_ops_extension() {
         assert_eq!(EXTENSION.name() as &str, "guppyft.iceberg.ops");
         assert_eq!(EXTENSION.types().count(), 0);
-        assert_eq!(EXTENSION.operations().count(), 63);
+        assert_eq!(EXTENSION.operations().count(), 62);
     }
 
     #[test]
