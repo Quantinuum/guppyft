@@ -480,7 +480,7 @@ class Qubit:
 
         Note:
             The measurement may not be performed immediately. The runtime
-            will defer pending Z measurements on the same block and attempt
+            may defer pending Z measurements on the same block and attempt
             to perform whole-block measurements where possible.
         """
         return measure_z_dynq(self)
