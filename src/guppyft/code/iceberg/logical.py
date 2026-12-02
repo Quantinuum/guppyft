@@ -475,6 +475,18 @@ class Qubit:
 
     @guppy
     @no_type_check
+    def measure_z(self: "Qubit" @ owned) -> Measurement:
+        """Consume the qubit and request a Z-basis measurement.
+
+        Note:
+            The measurement may not be performed immediately. The runtime
+            may defer pending Z measurements on the same block and attempt
+            to perform whole-block measurements where possible.
+        """
+        return measure_z_dynq(self)
+
+    @guppy
+    @no_type_check
     def try_measure_x(self: "Qubit") -> Option[Measurement]:
         """Fallible non-destructive measurement in the X basis."""
         return try_measure_x_dynq(self)
@@ -1013,6 +1025,17 @@ def try_measure_x_dynq(qubit: Qubit) -> Option[Measurement]:
 @no_type_check
 def try_measure_z_dynq(qubit: Qubit) -> Option[Measurement]:
     """Fallible non-destructive measurement in the Z basis.
+
+    :meta private:
+    """
+
+
+@hugr_op(logical_op(iceberg_ops.measure_z_dynq_def), effects=[Effect.ANY])
+@no_type_check
+def measure_z_dynq(qubit: Qubit @ owned) -> Measurement:
+    """Consume a dynamic logical qubit and request a Z measurement.
+
+    The result can be read later. A detected measurement error exits the shot.
 
     :meta private:
     """

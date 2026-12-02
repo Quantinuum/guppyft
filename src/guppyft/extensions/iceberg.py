@@ -1462,6 +1462,16 @@ class IcebergOpsExtension:
         basis."""
         return self.try_measure_z_dynq_def.instantiate([])
 
+    @functools.cached_property
+    def measure_z_dynq_def(self) -> OpDef:
+        """Consume a dynamic logical qubit and request a Z measurement."""
+        return self().get_op("measure_z_dynq")
+
+    @functools.cached_property
+    def measure_z_dynq(self) -> ExtOp:
+        """Consume a dynamic logical qubit and request a Z measurement."""
+        return self.measure_z_dynq_def.instantiate([])
+
     # take
 
     @functools.cached_property
