@@ -90,8 +90,8 @@ def test_exported_extensions() -> None:
         "pre_block": iceberg_types.iceberg_pre_block_def,
         "qubit": iceberg_types.iceberg_qubit_def,
     }
-    assert len(ops_extn.operations) == 61
-    assert str(ops_extn.version) == "0.5.0"
+    assert len(ops_extn.operations) == 63
+    assert str(ops_extn.version) == "0.5.1"
     for op_name, op_def in ops_extn.operations.items():
         assert op_def == iceberg_ops.__getattribute__(f"{op_name}_def")
 
@@ -130,6 +130,7 @@ def test_exported_extensions() -> None:
         "pauli_exp_z_all_except_x_at",
         "try_measure_one_x",
         "try_measure_one_z",
+        "measure_one_z",
         "xx_intrablock",
         "yy_intrablock",
         "zz_intrablock",
@@ -172,6 +173,7 @@ def test_op_instantiations(op_name: str) -> None:
         "cx_dynq",
         "try_measure_x_dynq",
         "try_measure_z_dynq",
+        "measure_z_dynq",
     ],
 )
 def test_resolve_extensions_dynq(opname: str) -> None:

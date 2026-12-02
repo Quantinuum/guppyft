@@ -1248,6 +1248,21 @@ class IcebergOpsExtension:
             ),
         )
 
+    @functools.cached_property
+    def measure_one_z_def(self) -> OpDef:
+        """Request a Z measurement of a logical slot being released."""
+        return self().get_op("measure_one_z")
+
+    def measure_one_z(self, k: int) -> ExtOp:
+        """Request a Z measurement of a logical slot in a block of size ``k``."""
+        block_type = _ICEBERG_TYPES.iceberg_block(k)
+        return self.measure_one_z_def.instantiate(
+            args=[BoundedNatArg(k)],
+            concrete_signature=FunctionType(
+                [block_type, _IDX_T], [_MEAS_T, block_type]
+            ),
+        )
+
     # alloc_dynq
 
     @functools.cached_property
@@ -1461,6 +1476,16 @@ class IcebergOpsExtension:
         """Fallible non-destructive measurement of a dynamic logical qubit in the Z
         basis."""
         return self.try_measure_z_dynq_def.instantiate([])
+
+    @functools.cached_property
+    def measure_z_dynq_def(self) -> OpDef:
+        """Consume a dynamic logical qubit and request a Z measurement."""
+        return self().get_op("measure_z_dynq")
+
+    @functools.cached_property
+    def measure_z_dynq(self) -> ExtOp:
+        """Consume a dynamic logical qubit and request a Z measurement."""
+        return self.measure_z_dynq_def.instantiate([])
 
     # take
 
