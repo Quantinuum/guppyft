@@ -475,8 +475,14 @@ class Qubit:
 
     @guppy
     @no_type_check
-    def measure(self: "Qubit" @ owned) -> Measurement:
-        """Consume the qubit and request a Z measurement."""
+    def measure_z(self: "Qubit" @ owned) -> Measurement:
+        """Consume the qubit and request a Z-basis measurement.
+
+        Note:
+            The measurement may not be performed immediately. The runtime
+            will defer pending Z measurements on the same block and attempt
+            to perform whole-block measurements where possible.
+        """
         return measure_z_dynq(self)
 
     @guppy

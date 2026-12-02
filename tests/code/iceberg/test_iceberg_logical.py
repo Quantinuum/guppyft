@@ -457,7 +457,7 @@ def test_dynamic_qubit_bindings_resolve_and_normalize() -> None:
         else:
             allocated.unwrap_nothing()
         free_dynq(q0)
-        free_dynq(q1)
+        result("consuming_z", q1.measure_z().read())
 
     h = main.compile().modules[0]
     InlineFunctions()(h, inplace=True)
@@ -484,6 +484,7 @@ def test_dynamic_qubit_bindings_resolve_and_normalize() -> None:
         "cx_dynq",
         "try_measure_x_dynq",
         "try_measure_z_dynq",
+        "measure_z_dynq",
     }
 
 
