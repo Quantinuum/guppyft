@@ -20,8 +20,12 @@ use hugr_core::types::{CustomType, SumType, Transformable, TypeArg, TypeName};
 use hugr_core::{Direction, IncomingPort, PortIndex, Visibility};
 use itertools::Itertools;
 use std::collections::{BTreeMap, HashMap, HashSet, hash_map::Entry};
+use tket::extension::guppy::{DROP_OP_NAME, GUPPY_EXTENSION};
 use tket::extension::rotation::{RotationOpBuilder, rotation_type};
-use tket::passes::replace_types::handlers::register_linear_array_op_replacements;
+use tket::passes::replace_types::Linearizer;
+use tket::passes::replace_types::handlers::{
+    register_cell_ownership, register_linear_array_op_replacements,
+};
 use tket::passes::utils::unpack_container::type_unpack::array_args;
 use tket::passes::{
     ComposablePass, PassScope, ReplaceTypes, WithScope, replace_types::ReplaceTypesError,
@@ -423,6 +427,25 @@ impl<'a, H: HugrMut<Node = Node>> OpReplacer<'a, H> {
         }
 
         register_linear_array_op_replacements(&mut type_replacer);
+        register_cell_ownership(&mut type_replacer);
+        // Guppy emits explicit drops for affine containers, including arrays of Cells.
+        type_replacer.set_replace_parametrized_op(
+            GUPPY_EXTENSION.get_op(DROP_OP_NAME.as_str()).unwrap(),
+            |args, rt| {
+                let [ty] = args else {
+                    unreachable!("Guppy drop expects one type argument")
+                };
+                let ty = Type::try_from(ty.clone()).unwrap();
+                if ty.copyable()
+                    || !ty.used_extensions().is_ok_and(|extensions| {
+                        extensions.contains(&tket::extension::cell::EXTENSION_ID)
+                    })
+                {
+                    return Ok(None);
+                }
+                Ok(Some(rt.get_linearizer().copy_discard_op(&ty, 0)?))
+            },
+        );
 
         Self::new(hugr, type_replacer, adapt_rotation_inputs)
     }

@@ -143,7 +143,7 @@ dependencies = [
  "ascent_base",
  "derive-syn-parse",
  "duplicate",
- "itertools 0.15.0",
+ "itertools",
  "petgraph",
  "proc-macro2",
  "quote",
@@ -622,7 +622,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3605d4f0b4326a3a1909b6d258b47478c0d47bb668ad2cb7d4a6e2d22e852f5c"
 dependencies = [
  "convert_case 0.11.0",
- "itertools 0.15.0",
+ "itertools",
  "optfield",
  "proc-macro2",
  "quote",
@@ -808,7 +808,7 @@ dependencies = [
  "derive_more",
  "hugr",
  "hugr-core",
- "itertools 0.15.0",
+ "itertools",
  "pyo3",
  "tket",
 ]
@@ -914,7 +914,7 @@ dependencies = [
  "html-escape",
  "hugr-model",
  "indexmap 2.14.2",
- "itertools 0.15.0",
+ "itertools",
  "ordered-float",
  "pastey",
  "petgraph",
@@ -947,7 +947,7 @@ dependencies = [
  "capnp",
  "derive_more",
  "indexmap 2.14.2",
- "itertools 0.15.0",
+ "itertools",
  "ordered-float",
  "pest",
  "pest_derive",
@@ -1050,15 +1050,6 @@ name = "is_terminal_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
-
-[[package]]
-name = "itertools"
-version = "0.14.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2b192c782037fadd9cfa75548310488aabdbf3d2da73885b31bd0abd03351285"
-dependencies = [
- "either",
-]
 
 [[package]]
 name = "itertools"
@@ -1410,13 +1401,13 @@ dependencies = [
 
 [[package]]
 name = "portgraph"
-version = "0.16.3"
+version = "0.16.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a648f358cb793b6422334d91d5a47aa3e92b42079b8fc875884b72a60a65838a"
+checksum = "f009357b7f6096beed422b9d380c235108b3aff980f5690e3aa66d6859d31274"
 dependencies = [
  "bitvec",
  "delegate",
- "itertools 0.14.0",
+ "itertools",
  "num-traits",
  "petgraph",
  "serde",
@@ -2051,8 +2042,7 @@ checksum = "fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee"
 [[package]]
 name = "tk-pg-bitpacked"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ac5978f450bdb660b33a39ef2d814a00777353b8bbe736a2274697f97a7e873"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "rand 0.10.3",
  "tk-pg-core",
@@ -2061,8 +2051,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-canonical-form"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ec2cfdaa1a34c42cd0abb932853cfec441565e0d5815ef97f1a4bf3f82c4fc1c"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "tk-pg-core",
  "tk-pg-ir-kernels",
@@ -2073,8 +2062,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-core"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "703f758b506384accb7121c59c0318e8c0d00b562946a7ede678965bd650f896"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "serde",
  "serde_json",
@@ -2084,8 +2072,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-greedy-synth"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ba45cdd7d6248cc83ae701aec806f0c0defbc84d81850e00ff0451fac42a616"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "crossbeam-skiplist",
  "indexmap 2.14.2",
@@ -2102,8 +2089,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-ir-kernels"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4581a002eb23b2bca39c935f8630aa6adf219e329b2bbd81963ede838efb49c1"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "tk-pg-core",
  "tk-pg-utils",
@@ -2112,8 +2098,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-optimize"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f19550dca4c18b1d8c2c276c5277192b0c3c558dcb8011d641c5c33465716a07"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "tk-pg-core",
  "tk-pg-ir-kernels",
@@ -2124,8 +2109,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-qm-tableau"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2a3b908cdf9a8449f9c0cf6462eed0b13e92f9992cbe3bd76dfe6626ea90e801"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "rand 0.10.3",
  "rayon",
@@ -2138,8 +2122,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-rebase"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7718864d3c7fe5e808a044c45a3eb7c39edc735daa7af12cc9ea197517391a95"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "tk-pg-core",
 ]
@@ -2147,8 +2130,7 @@ dependencies = [
 [[package]]
 name = "tk-pg-t-optimize"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3ca73baa987a3ece292a559382390465927c0f011809e2bc67c4d07e759eb127"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "bitvec",
  "tk-pg-canonical-form",
@@ -2160,14 +2142,12 @@ dependencies = [
 [[package]]
 name = "tk-pg-utils"
 version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4586fc656fe8200262b724b7d92e84368ea710fa1051f015007ec7483402f580"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 
 [[package]]
 name = "tket"
-version = "0.23.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ba3f2a57f2768b397faed580cada0990bb1db1e956c362cd9c3e807542ad24b"
+version = "0.23.1"
+source = "git+https://github.com/Quantinuum/tket2?rev=a3dda6104512ee55c30d4aea4557326cc2244ff0#a3dda6104512ee55c30d4aea4557326cc2244ff0"
 dependencies = [
  "ascent",
  "cgmath",
@@ -2180,7 +2160,7 @@ dependencies = [
  "hugr",
  "hugr-core",
  "indexmap 2.14.2",
- "itertools 0.15.0",
+ "itertools",
  "lazy_static",
  "num-rational",
  "pastey",

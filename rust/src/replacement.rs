@@ -18,6 +18,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 use tket::passes::ReplaceTypes;
 use tket::passes::replace_types::NodeTemplate;
+use tket::passes::replace_types::handlers::register_cell_ownership;
 
 #[derive(derive_more::Error, Debug, derive_more::Display, derive_more::From)]
 #[non_exhaustive]
@@ -95,6 +96,7 @@ impl ReplacementCompiler {
         }
 
         let mut replacer = ReplaceTypes::new_empty();
+        register_cell_ownership(&mut replacer);
         for ((src_ext, src_op), (tgt_ext, tgt_op, tgt_args)) in self.op_replacements.into_iter() {
             let Some(src_def) = registry.get(&src_ext).and_then(|e| e.get_op(&src_op)) else {
                 continue;
