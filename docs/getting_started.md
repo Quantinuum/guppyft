@@ -2,15 +2,10 @@
 
 Guppy FT is an extension of the [Guppy](https://docs.quantinuum.com/guppy/) quantum programming language to enable fault-tolerant quantum programs.
 
-In Guppy FT, we refer to a QEC architecture as the combination of a QEC code
-definition, its collection of logical gadgets and their implementations, the
-program transformation passes that let users encode their programs automatically, and
-any code-specific policies used to manage resources at runtime, for instance
-automated QEC insertion and state factories.
-
-The purpose of Guppy FT is to provide tools for two kinds
-of users:
-* QEC-agnostic users that wish to use QEC in their experiments, treating QEC
+The purpose of Guppy FT is to provide tools for users that wish to
+use quantum error correction (QEC) or error detection on their programs.
+We target two kinds of users:
+* QEC-agnostic users that wish to use QEC in their experiments, treating encoding
 as a black-box pass they can apply to their program. See the notebook example:
 {doc}`examples/steane_encoding`.
 * Advanced users that wish to co-design their experiments with particular QEC architectures,
@@ -21,18 +16,6 @@ Additionally, we encourage developers to define their own QEC architectures
 following the Guppy FT framework, as described in the
 [QEC architecture developer guide](architecture_dev.md).
 
-For the sake of separation of concerns, we find it useful to think about programs
-at three different levels of abstraction:
-* **Computational** - The program assumes a noiseless device and arbitrary gate set. This is the kind of program that the QEC-agnostic users write, using Guppy.
-* **Logical** - The program uses the gate set of the QEC architecture, using a logical Guppy library provided by the QEC architecture.
-The user may want to specify where to introduce QEC cycles and how to handle state preparation explicitly, or defer to automated methods.
-* **Physical** - The program with all of its logical gadgets implemented as physical circuits. These programs are ready for submission to a quantum device.
-
-Guppy FT provides transformations to lower the user program through these levels of
-abstraction. We use the following naming convention:
-* `compile` refers to the transformation of a computational program into a logical program. It involves transforming the program to use the logical gate set, as well as introducing QEC cycles and resource-state preparation.
-* `implement_ops` refers to the transformation of a logical program into a physical program. It involves linking the opaque logical gadget declarations to their physical implementation.
-* `encode` refers to the composition of the above, transforming a computational program all the way to physical.
 
 ## Installation
 
@@ -51,6 +34,69 @@ As a Python package, `guppyft` can be installed from [PyPI](https://pypi.org/pro
 ```
 
 The source for `guppyft` is available on [GitHub](https://github.com/quantinuum/guppyft/). If you have a feature request or think you have found a bug, feel free to raise a [GitHub issue](https://github.com/quantinuum/guppyft/issues).
+
+
+## Early Fault Tolerance
+
+Guppy FT enables users with no QEC training to explore the regime of early
+fault-tolerant quantum computing.
+Early fault tolerance is an exciting milestone for the field of quantum computing,
+but it is important to be aware of its limitations.
+
+**We cannot guarantee that encoding a program will reduce the error rate.**
+
+Encoding introduces more qubits and gates into the program and, hence, more
+locations where errors can occur.
+QEC theory (namely, the [threshold theorem](https://arxiv.org/abs/2605.29137)) proves that error suppression scales faster than these overheads but,
+in the current early fault-tolerance era, the scale is too small to consistently break-even.
+
+**Performance is program-dependent.**
+
+The QEC architectures provided in Guppy FT have multiple configuration parameters
+that users can tune to maximize performance.
+Expert users may wish to write logical programs directly for maximum control; see the notebook example:
+{doc}`/examples/logical_program`.
+
+Users are strongly encouraged to use emulation to study the effect of encoding
+on their programs.
+Guppy FT encoded programs are compatible with [Selene](https://docs.quantinuum.com/selene/)
+for local emulation and with [Nexus Console](https://docs.quantinuum.com/nexus/)
+for hosted emulation with physics-informed noise models of Quantinuum devices.
+
+**Encoded programs are more expensive to run.**
+
+Since programs increase in size when encoded, the cost to run them on
+quantum computers is considerably larger.
+This will manifest as a encoded programs spending many more HQC on [Nexus Console](https://docs.quantinuum.com/nexus/) than their original, unencoded version.
+We encourage users use classical simulation backends, such as [coinflip](https://docs.quantinuum.com/selene/user_guide/simulation.html#coinflip) and [classical replay](https://docs.quantinuum.com/selene/user_guide/simulation.html#coinflip) to estimate the HQC cost of their programs before submission to
+quantum devices.
+
+For the sake of quantum emulation, it will often be necessary to use a
+Clifford-circuit approximation of the program, so that the scalable [stabilizer simulation](https://docs.quantinuum.com/selene/user_guide/simulation.html#stabilizer)
+backend can be used.
+
+
+## Naming convention
+
+In Guppy FT, we refer to a QEC architecture as the combination of a QEC code
+definition, its collection of logical gadgets and their implementations, the
+program transformation passes that let users encode their programs automatically, and
+any code-specific policies used to manage resources at runtime, for instance
+automated QEC insertion and state factories.
+
+For the sake of separation of concerns, we find it useful to think about programs
+at three different levels of abstraction:
+* **Computational** - The program assumes a noiseless device and arbitrary gate set. This is the kind of program that the QEC-agnostic users write, using Guppy.
+* **Logical** - The program uses the gate set of the QEC architecture, using a logical Guppy library provided by the QEC architecture.
+The user may want to specify where to introduce QEC cycles and how to handle state preparation explicitly, or defer to automated methods.
+* **Physical** - The program with all of its logical gadgets implemented as physical circuits. These programs are ready for submission to a quantum device.
+
+Guppy FT provides transformations to lower the user program through these levels of
+abstraction. We use the following naming convention:
+* `encode` refers to the end-to-end transformation of a computational program into a physical program. It involves two steps: a logical synthesis step that transforms the program to use the logical gate set, followed by the `implement_ops` step described below.
+* `implement_ops` refers to the transformation of a logical program into a physical program. It involves linking the opaque logical gadget declarations to their physical implementation, which can include arbitrary classical logic for the real-time management of the QEC architecture's resources.
+
+
 
 ## Example: encoding with Steane
 
