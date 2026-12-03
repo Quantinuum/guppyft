@@ -1255,7 +1255,7 @@ class IcebergOpsExtension:
 
     def measure_one_z(self, k: int) -> ExtOp:
         """Destructively measure one qubit in the Z basis.
-        
+
         Args:
             k: The number of logical qubits encoded in the block.
         """
