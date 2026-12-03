@@ -60,6 +60,8 @@ docs = [
 ]
 examples = [
     "ipykernel>=7.3.0",
+    "matplotlib>=3.11.2",
+    "qnexus>=0.52.0",
 ]
 lint = [
     "pre-commit>=4.6.2,<5",
