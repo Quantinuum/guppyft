@@ -1250,11 +1250,15 @@ class IcebergOpsExtension:
 
     @functools.cached_property
     def measure_one_z_def(self) -> OpDef:
-        """Request a Z measurement of a logical slot being released."""
+        """Destructively measure one qubit in the Z basis."""
         return self().get_op("measure_one_z")
 
     def measure_one_z(self, k: int) -> ExtOp:
-        """Request a Z measurement of a logical slot in a block of size ``k``."""
+        """Destructively measure one qubit in the Z basis.
+        
+        Args:
+            k: The number of logical qubits encoded in the block.
+        """
         block_type = _ICEBERG_TYPES.iceberg_block(k)
         return self.measure_one_z_def.instantiate(
             args=[BoundedNatArg(k)],

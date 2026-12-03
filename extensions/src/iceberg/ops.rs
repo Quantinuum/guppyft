@@ -134,7 +134,7 @@ pub enum IcebergOpDef {
     try_measure_one_x,
     /// Fallible non-destructive measurement of one qubit in the Z basis.
     try_measure_one_z,
-    /// Request a Z measurement of a logical slot being released.
+    /// Destructive measurement of one qubit in the Z basis.
     measure_one_z,
     /// Allocate a dynamic logical qubit in the zero state.
     alloc_dynq,
