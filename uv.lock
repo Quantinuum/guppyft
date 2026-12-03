@@ -2862,7 +2862,7 @@ wheels = [
 
 [[package]]
 name = "qnexus"
-version = "0.51.3"
+version = "0.51.4"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -2879,35 +2879,35 @@ dependencies = [
     { name = "rich" },
     { name = "websockets" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4c/cc/a237c77d112d445ec020719720423e022e42f150f4b98a04a14ac5cf37bb/qnexus-0.51.3.tar.gz", hash = "sha256:07d095d8a1d7f27d2d29fd87ab149fce3a93e3bbad991261cda6af44dafe35da", size = 426666, upload-time = "2026-11-05T11:05:45.052Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/8e/18/e6a5f57fa2fcb185066f339e3ce870890cf81cf134b8aa62589b3309f401/qnexus-0.51.4.tar.gz", hash = "sha256:d380c4f1f2e82d50e9d8232dc111fd6f7226436d8aa7ff214e47ddac5889e372", size = 426656, upload-time = "2026-11-09T18:03:42.422Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/d5/e9/87d4c791fe6a505abd7a8af27de162618e238c33b5a9deb994526adec62b/qnexus-0.51.3-py3-none-any.whl", hash = "sha256:3ce8f4756d125c167eb908d4c5f794078cb07f717ef9aa4b1d6fc687c5e58249", size = 84593, upload-time = "2026-11-05T11:05:43.781Z" },
+    { url = "https://files.pythonhosted.org/packages/9b/20/cc3c9815cccd02377fff6d5927c609c2d2a3929a84a97bc25822051366f4/qnexus-0.51.4-py3-none-any.whl", hash = "sha256:97139e3a14d3d857696c969fc16757e154f0d909fb931af6fa40518088aedf45", size = 84589, upload-time = "2026-11-09T18:03:40.956Z" },
 ]
 
 [[package]]
 name = "quantinuum-schemas"
-version = "8.0.0"
+version = "8.1.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "orjson" },
     { name = "pydantic" },
     { name = "pydantic-extra-types" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/10/73/fedcac05dbb22d009803b26cef0bac9e3ef00724798c863efeebbbded41e/quantinuum_schemas-8.0.0.tar.gz", hash = "sha256:824a8768e4bed319a4d69cabefc160e9fff853c2219e26986c8854aaa43e15bd", size = 95227, upload-time = "2026-11-05T10:22:24.282Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/3b/e5/bda4a4e056cc3035746b2322032910eb24c9808880e295cabfd1a86b864a/quantinuum_schemas-8.1.1.tar.gz", hash = "sha256:4d97a8fe52c3ad83380c2e42dbdbf453ceaff6092d0f8d58c2a9605019fba083", size = 95330, upload-time = "2026-11-09T17:11:09.459Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/38/c5/d7616f1823a71af5ab18e908b9cd35c9579254e44747f9358782034e8f54/quantinuum_schemas-8.0.0-py3-none-any.whl", hash = "sha256:fde6fc8f168087b59a45151fa415662f821de77d1519c71d22912429d3bd449c", size = 27216, upload-time = "2026-11-05T10:22:23.202Z" },
+    { url = "https://files.pythonhosted.org/packages/d5/e8/1f719c02fd340b51d7b6fde7a1557c8595464375e45867222552fef7c114/quantinuum_schemas-8.1.1-py3-none-any.whl", hash = "sha256:09483667436f495ce3fcf1032cfb1cfc3a1c71e77b7920622ff5969624c513ee", size = 27248, upload-time = "2026-11-09T17:11:08.34Z" },
 ]
 
 [[package]]
 name = "quantinuum-sphinx"
-version = "1.12.1"
+version = "1.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "furo" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/2c/4b/462d0630734503edbf472e23234bc936d3eb59e8e71f9b7048963e9b384d/quantinuum_sphinx-1.12.1.tar.gz", hash = "sha256:1b3881472e2cb9a70051d57c665df6a89526dac2a3cf8add4d8d329fb5e9c85f", size = 210090, upload-time = "2026-09-23T09:56:30.964Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/30/16/d9ac2bf85c77f5f4fdd0f590a64e3671bd340973432234522ff008bb8e63/quantinuum_sphinx-1.13.0.tar.gz", hash = "sha256:edc0166843f42ffd29570ee80d48c6b5590479870f5efb0076e2e5a9007ce070", size = 210168, upload-time = "2026-11-27T16:34:29.581Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/17/5a7996d32eff62c6f74d13a7d43904096171c4703bdb3402a4e256b424cd/quantinuum_sphinx-1.12.1-py3-none-any.whl", hash = "sha256:f332b3ad0a3692792c18271a9a6f33e68230b85adcf4d2e6a1c94552e6070483", size = 212850, upload-time = "2026-09-23T09:56:29.557Z" },
+    { url = "https://files.pythonhosted.org/packages/f8/8f/eb174172c4cc6f401f797fc187cae0ef9afdba4b7d353d237e760483ee97/quantinuum_sphinx-1.13.0-py3-none-any.whl", hash = "sha256:9040ccf78a664b221fd42237a873ca669b9cb6ffff8da9f7512966bd15f51216", size = 212914, upload-time = "2026-11-27T16:34:28.545Z" },
 ]
 
 [[package]]
