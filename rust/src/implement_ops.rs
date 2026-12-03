@@ -630,11 +630,12 @@ mod tests {
     use hugr::builder::{
         Container, Dataflow, DataflowHugr, DataflowSubContainer, FunctionBuilder, ModuleBuilder,
     };
-    use hugr::extension::prelude::{qb_t, usize_t};
+    use hugr::extension::prelude::{bool_t, qb_t, usize_t};
     use hugr::types::{Signature, type_param::TypeParam};
     use hugr_core::builder::HugrBuilder;
     use hugr_core::ops::handle::NodeHandle;
     use hugr_core::std_extensions::arithmetic::int_types::int_type;
+    use hugr_core::std_extensions::collections::array::array_type;
     use tket::extension::cell::cell_type;
     use tket::passes::replace_types::{LinearizeError, ReplacementOptions};
 
@@ -676,6 +677,33 @@ mod tests {
             error.downcast::<ReplaceTypesError>()?,
             ReplaceTypesError::LinearizeError(LinearizeError::NeedCopyDiscard(Box::new(cell)))
         );
+        Ok(())
+    }
+
+    #[test]
+    fn drops_array_of_cell_backed_measurements() -> anyhow::Result<()> {
+        let measurement = measurement_custom_type();
+        let measurements = array_type(2, measurement.clone().into());
+        let drop = GUPPY_EXTENSION
+            .instantiate_extension_op(DROP_OP_NAME.as_str(), [measurements.clone().into()])?;
+        let drop_id = drop.qualified_id();
+        let mut builder = DFGBuilder::new(Signature::new([measurements], []))?;
+        let [input] = builder.input_wires_arr();
+        builder.add_dataflow_op(drop, [input])?;
+        let mut program = builder.finish_hugr_with_outputs([])?;
+
+        let types = HashMap::from([(measurement, cell_type(bool_t()))]);
+        OpReplacer::new_with_types(&mut program, types, false).finish()?;
+        program.validate()?;
+
+        let ops = program
+            .nodes()
+            .filter_map(|node| program.get_optype(node).as_extension_op())
+            .map(ExtensionOp::qualified_id)
+            .collect_vec();
+        assert!(!ops.contains(&drop_id));
+        // The array discard callback releases one Cell per element.
+        assert!(ops.iter().any(|op| op.as_str() == "tket.cell.Free"));
         Ok(())
     }
 
