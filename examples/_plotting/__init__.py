@@ -1,9 +1,10 @@
 import matplotlib.pyplot as plt
-from guppylang.emulator.result import QsysResult
+from hugr.qsystem.result import QsysResult
+from matplotlib.axes import Axes
 from matplotlib.ticker import PercentFormatter
 
 
-def _qft_axes(title: str, ylabel: str, width: float):
+def _qft_axes(title: str, ylabel: str, width: float) -> Axes:
     _, ax = plt.subplots(figsize=(width, 4), constrained_layout=True)
     ax.set(title=f"Iceberg-encoded QFT · {title}", ylabel=ylabel)
     ax.set_axisbelow(True)
@@ -21,7 +22,7 @@ def plot_outcomes(sys_result: QsysResult) -> None:
     # 'early' is the number of shots that exit before completion of the program.
     early = collated[()]
     completed = total - early
-    counts = sys_result.register_counts().get("m_x", {})
+    counts = sys_result.register_counts().get("m_x", {})  # type: ignore[var-annotated]
     all_zero = sum(n for state, n in counts.items() if state and set(state) == {"0"})
     errors = completed - all_zero
 

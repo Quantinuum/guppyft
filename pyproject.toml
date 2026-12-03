@@ -77,7 +77,7 @@ test = [
 [tool.mypy]
 strict = true
 allow_redefinition = true
-exclude = ["tests/error"]
+exclude = ["tests/error", "docs/examples/_plotting/__init__.py"]
 
 [build-system]
 requires = ["maturin>=1.15.0,<2.0"]
