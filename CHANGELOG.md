@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.7.2](https://github.com/Quantinuum/guppyft/compare/v0.7.1...v0.7.2) (2026-12-04)
+
+
+### Features
+
+* Add `measure_one_z` Iceberg operation  ([#598](https://github.com/Quantinuum/guppyft/issues/598)) ([1a6e072](https://github.com/Quantinuum/guppyft/commit/1a6e07214aee661e4890f5212715c1dbc3fd2e6e))
+* Add Iceberg `measure_z_dynq` operation and binding ([#592](https://github.com/Quantinuum/guppyft/issues/592)) ([9794f48](https://github.com/Quantinuum/guppyft/commit/9794f489386bee6e75f1116d2d7b61bffe1da135))
+* Export opentelemetry traces for encode pipeline ([#581](https://github.com/Quantinuum/guppyft/issues/581)) ([a912b5e](https://github.com/Quantinuum/guppyft/commit/a912b5e41a25f095d5eea03a7ee228811379416c))
+
+
+### Documentation
+
+* Add disclaimers about encoding cost and expected error suppression ([#601](https://github.com/Quantinuum/guppyft/issues/601)) ([b380ba7](https://github.com/Quantinuum/guppyft/commit/b380ba7d00c779feb7f2dceb37122e58af5d90fb))
+* Add discussion on discard rate trade-off to Iceberg notebook ([#602](https://github.com/Quantinuum/guppyft/issues/602)) ([30ca380](https://github.com/Quantinuum/guppyft/commit/30ca3808c0659fd96fcdb71ce1e1ab6ba6c3a3b6))
+* Enable automatic API types from Python annotations ([#586](https://github.com/Quantinuum/guppyft/issues/586)) ([00438d1](https://github.com/Quantinuum/guppyft/commit/00438d16718e1d270df12a69d0c27618e58fbfb1))
+* Export submodules by hand instead of relying on __all__ contents ([#585](https://github.com/Quantinuum/guppyft/issues/585)) ([fd5cf6b](https://github.com/Quantinuum/guppyft/commit/fd5cf6b9bf7f89cbf40cb5ab851aca2188e19a2c))
+* Hide plotting code in Iceberg encoding example ([#600](https://github.com/Quantinuum/guppyft/issues/600)) ([d1cd8dc](https://github.com/Quantinuum/guppyft/commit/d1cd8dc530780b436fe4139f5827288c88447cac))
+
 ## [0.7.1](https://github.com/Quantinuum/guppyft/compare/v0.7.0...v0.7.1) (2026-11-27)
 
 
