@@ -45,10 +45,16 @@ but it is important to be aware of its limitations.
 
 **We cannot guarantee that encoding a program will reduce the error rate.**
 
+The error rate on Quantinuum devices on unencoded programs is already
+exceptional.
 Encoding introduces more qubits and gates into the program and, hence, more
 locations where errors can occur.
-QEC theory (namely, the [threshold theorem](https://arxiv.org/abs/2605.29137)) proves that error suppression scales faster than these overheads but,
-in the current early fault-tolerance era, the scale is too small to consistently break-even.
+Our record-low physical error rate is a great advantage for QEC theory,
+since it positions us in the regime where the [threshold theorem](https://arxiv.org/abs/2605.29137)
+proves error suppression scales faster than the overheads of encoding.
+But, in practice, the current scale of the QEC codes we support (namely, the code distance)
+is too small to consistently improve upon the fidelity of unencoded programs.
+
 
 **Performance is program-dependent.**
 
