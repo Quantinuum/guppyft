@@ -74,6 +74,13 @@ test = [
     "opentelemetry-sdk>=1.45.2",
 ]
 
+[tool.uv.sources]
+guppylang = { git = "https://github.com/Quantinuum/guppylang", branch = "doug/stdlib-pointers", subdirectory = "guppylang" }
+guppylang-internals = { git = "https://github.com/Quantinuum/guppylang", branch = "doug/stdlib-pointers", subdirectory = "guppylang-internals" }
+tket = { git = "https://github.com/Quantinuum/tket2", rev = "586bfff9c1e3a1195cb93ad99390e277078d7fa7", subdirectory = "tket/tket-py" }
+tket-exts = { git = "https://github.com/Quantinuum/tket2", rev = "586bfff9c1e3a1195cb93ad99390e277078d7fa7", subdirectory = "tket/tket-exts" }
+selene-hugr-qis-compiler = { git = "https://github.com/Quantinuum/tket2", rev = "586bfff9c1e3a1195cb93ad99390e277078d7fa7", subdirectory = "tket/qis-compiler" }
+
 [tool.mypy]
 strict = true
 allow_redefinition = true
