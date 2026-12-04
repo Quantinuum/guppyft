@@ -852,7 +852,7 @@ test = [
 [package.metadata]
 requires-dist = [
     { name = "guppylang", specifier = ">=1.3.0rc0" },
-    { name = "guppylang-internals", specifier = ">=1.3.0rc0" },
+    { name = "guppylang-internals", specifier = ">=1.3.0rc1" },
     { name = "hugr", specifier = ">=0.18.6" },
     { name = "opentelemetry-api", specifier = ">=1.45.2" },
     { name = "selene-sim", specifier = ">=0.3.0,!=0.3.5" },
@@ -901,7 +901,7 @@ test = [
 
 [[package]]
 name = "guppylang"
-version = "1.3.0rc0"
+version = "1.3.0rc1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "guppylang-internals" },
@@ -911,14 +911,14 @@ dependencies = [
     { name = "selene-sim" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/1a/8d/a69a0bc8595c7ff6a3769de1edf5b5a11c1beae2eaf255081b175883b100/guppylang-1.3.0rc0.tar.gz", hash = "sha256:4a3ed3b9d25102430393eb0056734033574320d00e9f570db52ea2623e46e2db", size = 116040, upload-time = "2026-11-30T16:04:19.411Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/c5/ad4a64e71d13b24189e205977ed6f2036d926b598954627a3b3a3a756d96/guppylang-1.3.0rc1.tar.gz", hash = "sha256:6c4aaf82b20133e7316ffe4a50f30f87c26d2a3af2d0e5f6f52d171d8b4495e5", size = 116376, upload-time = "2026-12-04T13:49:46.579Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/f4/85/79550f1fcb11a852c8847cbbd22261f3fbbdf5f8bbc2d34b8c0ab691200a/guppylang-1.3.0rc0-py3-none-any.whl", hash = "sha256:9f9a2e014f40d253b8c39c4733dc7ed0e6afe50588eec598360e7cd9564ad764", size = 110578, upload-time = "2026-11-30T16:04:17.796Z" },
+    { url = "https://files.pythonhosted.org/packages/06/b9/dbef1df2e703313f3b2a402ce7254c91a925253d735ee05a404bf7017eb6/guppylang-1.3.0rc1-py3-none-any.whl", hash = "sha256:0f107cce7b62ff740acfc17dfb28e8bc75e6e76c4a3e71685af9896b8733e7f5", size = 110561, upload-time = "2026-12-04T13:49:44.031Z" },
 ]
 
 [[package]]
 name = "guppylang-internals"
-version = "1.3.0rc0"
+version = "1.3.0rc1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hugr" },
@@ -929,9 +929,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "wasmtime" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/91/21/19296ebd12367e6c3f1a3b54ba5e94cef65e53b515dcec9b7c12957ed507/guppylang_internals-1.3.0rc0.tar.gz", hash = "sha256:c4d880e1b424867be499f2ce324c87fd87cd522af4f8bc6d1bd4268af8f7af2c", size = 297985, upload-time = "2026-11-30T16:04:11.03Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/6c/b52eec84097eb447bf33b559404f85a3e28b6e7f91bd030fb32c79040935/guppylang_internals-1.3.0rc1.tar.gz", hash = "sha256:00e6a703dd85ceb04f98f0198ac8dc7b81edb08e0db54e065e53181e5cb06fc2", size = 300007, upload-time = "2026-12-04T13:46:12.735Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/3b/a0/9bff64eb09cefa4adff45ffe16b01e8e5b6615a12271f515b17fbfc1d176/guppylang_internals-1.3.0rc0-py3-none-any.whl", hash = "sha256:503951d6d94167cff3de7a4e0033c874cc9d547fcfb95a2e1b04db72679b6023", size = 355046, upload-time = "2026-11-30T16:04:09.632Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/b0/c2db643dc6f5eabf415a298d9669af47648149fcb1e6c59d5b5f50645ee3/guppylang_internals-1.3.0rc1-py3-none-any.whl", hash = "sha256:5f567e7e3ad6e7f937cc02eb172359a69a2efdcf02f97e261b74af5e0a2870c3", size = 356837, upload-time = "2026-12-04T13:46:11.438Z" },
 ]
 
 [[package]]
