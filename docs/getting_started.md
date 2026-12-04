@@ -38,7 +38,7 @@ The source for `guppyft` is available on [GitHub](https://github.com/quantinuum/
 
 ## Early Fault Tolerance
 
-Guppy FT enables users with no QEC training to explore the regime of early
+Guppy FT enables QEC-agnostic users to explore the regime of early
 fault-tolerant quantum computing.
 Early fault tolerance is an exciting milestone for the field of quantum computing,
 but it is important to be aware of its limitations.
@@ -68,7 +68,7 @@ for hosted emulation with physics-informed noise models of Quantinuum devices.
 Since programs increase in size when encoded, the cost to run them on
 quantum computers is considerably larger.
 This will manifest as a encoded programs spending many more HQC on [Nexus Console](https://docs.quantinuum.com/nexus/) than their original, unencoded version.
-We encourage users use classical simulation backends, such as [coinflip](https://docs.quantinuum.com/selene/user_guide/simulation.html#coinflip) and [classical replay](https://docs.quantinuum.com/selene/user_guide/simulation.html#coinflip) to estimate the HQC cost of their programs before submission to
+We encourage users use classical simulation backends, such as [coinflip](https://docs.quantinuum.com/selene/user_guide/simulation.html#coinflip) and [classical replay](https://docs.quantinuum.com/selene/user_guide/simulation.html#classical-replay) to estimate the HQC cost of their programs before submission to
 quantum devices.
 
 For the sake of quantum emulation, it will often be necessary to use a
