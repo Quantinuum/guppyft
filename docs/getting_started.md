@@ -43,7 +43,7 @@ fault-tolerant quantum computing.
 Early fault tolerance is an exciting milestone for the field of quantum computing,
 but it is important to be aware of its limitations.
 
-**We cannot guarantee that encoding a program will reduce the error rate.**
+**It is not guaranteed that encoding a program will improve its results.**
 
 The error rate on Quantinuum devices on unencoded programs is already
 exceptional.
