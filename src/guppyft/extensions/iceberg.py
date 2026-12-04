@@ -1248,6 +1248,25 @@ class IcebergOpsExtension:
             ),
         )
 
+    @functools.cached_property
+    def measure_one_z_def(self) -> OpDef:
+        """Destructively measure one qubit in the Z basis."""
+        return self().get_op("measure_one_z")
+
+    def measure_one_z(self, k: int) -> ExtOp:
+        """Destructively measure one qubit in the Z basis.
+
+        Args:
+            k: The number of logical qubits encoded in the block.
+        """
+        block_type = _ICEBERG_TYPES.iceberg_block(k)
+        return self.measure_one_z_def.instantiate(
+            args=[BoundedNatArg(k)],
+            concrete_signature=FunctionType(
+                [block_type, _IDX_T], [_MEAS_T, block_type]
+            ),
+        )
+
     # alloc_dynq
 
     @functools.cached_property
