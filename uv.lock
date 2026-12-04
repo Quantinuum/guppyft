@@ -855,8 +855,8 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "guppylang", specifier = ">=1.2.3" },
-    { name = "guppylang-internals", specifier = ">=1.2.3" },
+    { name = "guppylang", specifier = ">=1.3.0rc0" },
+    { name = "guppylang-internals", specifier = ">=1.3.0rc1" },
     { name = "hugr", specifier = ">=0.18.6" },
     { name = "opentelemetry-api", specifier = ">=1.45.2" },
     { name = "selene-sim", specifier = ">=0.3.0,!=0.3.5" },
@@ -912,7 +912,7 @@ test = [
 
 [[package]]
 name = "guppylang"
-version = "1.2.3"
+version = "1.3.0rc1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "guppylang-internals" },
@@ -922,14 +922,14 @@ dependencies = [
     { name = "selene-sim" },
     { name = "tqdm" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fc/45/49b530983685816735170e95a1dde345b934ae681154131d2e7c6f591a16/guppylang-1.2.3.tar.gz", hash = "sha256:05393b93e02a555270eec82300c415ce3ccbc3a4d791432932351ddca4b17474", size = 105289, upload-time = "2026-11-26T13:52:29.002Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f2/c5/ad4a64e71d13b24189e205977ed6f2036d926b598954627a3b3a3a756d96/guppylang-1.3.0rc1.tar.gz", hash = "sha256:6c4aaf82b20133e7316ffe4a50f30f87c26d2a3af2d0e5f6f52d171d8b4495e5", size = 116376, upload-time = "2026-12-04T13:49:46.579Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/38/450b080772b3118fd1322b8eb68cf83600d78c0f73ed54202afe0698e610/guppylang-1.2.3-py3-none-any.whl", hash = "sha256:219ef8d1b0b9ee41b6d007076cefdd28718ea25b6b6e3b79a68cfa11f7dae4f2", size = 100523, upload-time = "2026-11-26T13:52:27.538Z" },
+    { url = "https://files.pythonhosted.org/packages/06/b9/dbef1df2e703313f3b2a402ce7254c91a925253d735ee05a404bf7017eb6/guppylang-1.3.0rc1-py3-none-any.whl", hash = "sha256:0f107cce7b62ff740acfc17dfb28e8bc75e6e76c4a3e71685af9896b8733e7f5", size = 110561, upload-time = "2026-12-04T13:49:44.031Z" },
 ]
 
 [[package]]
 name = "guppylang-internals"
-version = "1.2.3"
+version = "1.3.0rc1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hugr" },
@@ -940,9 +940,9 @@ dependencies = [
     { name = "typing-extensions" },
     { name = "wasmtime" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/3e/3b/37cee80be57e4888bde0b079865143efb0ea5cb50445626bb99d1978a507/guppylang_internals-1.2.3.tar.gz", hash = "sha256:c8a7b3c7f128e8ac9f21c53ca1395910a04a7100e50d1ba4f212ad44b7e52c9d", size = 288340, upload-time = "2026-11-26T13:52:34.504Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2e/6c/b52eec84097eb447bf33b559404f85a3e28b6e7f91bd030fb32c79040935/guppylang_internals-1.3.0rc1.tar.gz", hash = "sha256:00e6a703dd85ceb04f98f0198ac8dc7b81edb08e0db54e065e53181e5cb06fc2", size = 300007, upload-time = "2026-12-04T13:46:12.735Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/88/04/97d87c194969faddacfbaf16967ecc4e71ec5bfe5f200d7474feb91fb66d/guppylang_internals-1.2.3-py3-none-any.whl", hash = "sha256:9d3570a6ce66bae4a467c748e3485e24bde9833de00e198e20e7bd654a610d61", size = 346177, upload-time = "2026-11-26T13:52:32.991Z" },
+    { url = "https://files.pythonhosted.org/packages/3c/b0/c2db643dc6f5eabf415a298d9669af47648149fcb1e6c59d5b5f50645ee3/guppylang_internals-1.3.0rc1-py3-none-any.whl", hash = "sha256:5f567e7e3ad6e7f937cc02eb172359a69a2efdcf02f97e261b74af5e0a2870c3", size = 356837, upload-time = "2026-12-04T13:46:11.438Z" },
 ]
 
 [[package]]
@@ -3215,18 +3215,18 @@ wheels = [
 
 [[package]]
 name = "selene-hugr-qis-compiler"
-version = "0.5.1"
+version = "0.5.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "hugr" },
     { name = "typing-extensions" },
 ]
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/b2/b4/c6213d3bdc8ecead99c7f90b902fb8bbf56f41e0f754b1ff6a3d2f4d75e3/selene_hugr_qis_compiler-0.5.1-cp310-abi3-macosx_15_0_arm64.whl", hash = "sha256:7c2f1666ce763542934d1faa897830acbc970d722f884acef668c94b3878c0d4", size = 25168494, upload-time = "2026-10-08T11:46:08.362Z" },
-    { url = "https://files.pythonhosted.org/packages/5b/2c/9d20eb597d697a7ab6e63804fc86be5d93ea4def480e1338f0289edfa3b9/selene_hugr_qis_compiler-0.5.1-cp310-abi3-macosx_15_0_x86_64.whl", hash = "sha256:f3521a70293ef32ab76d2f456a6932542f19c3c4253cb833d5763c70a6724f7a", size = 26717526, upload-time = "2026-10-08T11:46:21.136Z" },
-    { url = "https://files.pythonhosted.org/packages/7b/4d/1ef953e8fcac7cc701115a269f73db14a79ecd4501d0aa78b17dc5755ca9/selene_hugr_qis_compiler-0.5.1-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:3b66aaa2fa4f2e8799f93e4f2d91aaf46bddbe42a4fa4e72e55023840ebb0afe", size = 34221894, upload-time = "2026-10-08T11:46:23.904Z" },
-    { url = "https://files.pythonhosted.org/packages/81/9c/77982a7b2610df39aa85ecfe6748c66fc7d7fa169dfebed5266c7c124137/selene_hugr_qis_compiler-0.5.1-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:7ecfe17bdee3eb8e0529d49ba43421d97ba0026c82cb6f6a997b2d9b3d5d664f", size = 34992711, upload-time = "2026-10-08T11:46:27.11Z" },
-    { url = "https://files.pythonhosted.org/packages/77/39/510bd57c89cc4f6675a67eb1ea1c80928f309bb9e0bee56126e81c1a775f/selene_hugr_qis_compiler-0.5.1-cp310-abi3-win_amd64.whl", hash = "sha256:3b888b63fe96c9acf2fe32b02a379daf07d314e823ba9c5d46d2461a99897258", size = 25205879, upload-time = "2026-10-08T11:46:29.993Z" },
+    { url = "https://files.pythonhosted.org/packages/17/47/96d3ce657bd756544f8c2ae9b96e259eee62339cf2de17167bfaede7d823/selene_hugr_qis_compiler-0.5.3-cp310-abi3-macosx_15_0_arm64.whl", hash = "sha256:c276eb968fd52404eefad4697d1d25014a74c4cbe827b82b0819f1f2c2c8ec03", size = 25341243, upload-time = "2026-11-24T18:40:38.267Z" },
+    { url = "https://files.pythonhosted.org/packages/b6/4e/912bd8291ac75a97236333e68d4aa5a7ffa3b7f07e30385deb48da168ef1/selene_hugr_qis_compiler-0.5.3-cp310-abi3-macosx_15_0_x86_64.whl", hash = "sha256:32dff84c333aa6f5c2401d1f238468b586011db81d7ac84c25f6e5e915359490", size = 26948946, upload-time = "2026-11-24T18:40:41.231Z" },
+    { url = "https://files.pythonhosted.org/packages/bb/40/bbec702055a72d639c19278e08d5436234ce8298bcea99d5ef43066125bb/selene_hugr_qis_compiler-0.5.3-cp310-abi3-manylinux_2_28_aarch64.whl", hash = "sha256:e259a6bff5ee3617138cb071bfc6ffc78387803fd0cb28d2bdd4725239103859", size = 34429248, upload-time = "2026-11-24T18:40:44.32Z" },
+    { url = "https://files.pythonhosted.org/packages/23/ed/25d492fb6e2bb7136d19280b8cf694cdf7a426cf6bb84715c6f063cef3e1/selene_hugr_qis_compiler-0.5.3-cp310-abi3-manylinux_2_28_x86_64.whl", hash = "sha256:c528249ede1b302d9d77e4477b2d944288c69006669cb06259d44cde3580cb61", size = 35170272, upload-time = "2026-11-24T18:40:47.433Z" },
+    { url = "https://files.pythonhosted.org/packages/9d/3d/5920a32106e5fc750e5141987ac70a42ba814be791a8aa3c3400b6019d57/selene_hugr_qis_compiler-0.5.3-cp310-abi3-win_amd64.whl", hash = "sha256:931ad0de7e2258590cbe74fe4c2bd731204d59769ed6dc58707324cd109cecab", size = 25411731, upload-time = "2026-11-24T18:40:50.847Z" },
 ]
 
 [[package]]
