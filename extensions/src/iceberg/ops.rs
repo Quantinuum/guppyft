@@ -28,7 +28,7 @@ use super::types::block_tv;
 /// The extension identifier.
 pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.iceberg.ops");
 /// Extension version.
-pub const VERSION: semver::Version = semver::Version::new(0, 5, 0);
+pub const VERSION: semver::Version = semver::Version::new(0, 5, 2);
 
 /// Logical Iceberg operations.
 ///
@@ -134,6 +134,8 @@ pub enum IcebergOpDef {
     try_measure_one_x,
     /// Fallible non-destructive measurement of one qubit in the Z basis.
     try_measure_one_z,
+    /// Destructive measurement of one qubit in the Z basis.
+    measure_one_z,
     /// Allocate a dynamic logical qubit in the zero state.
     alloc_dynq,
     /// Try to allocate a dynamic logical qubit in the zero state.
@@ -162,6 +164,8 @@ pub enum IcebergOpDef {
     try_measure_x_dynq,
     /// Fallible non-destructive measurement of a dynamic logical qubit in the Z basis.
     try_measure_z_dynq,
+    /// Consume a dynamic logical qubit and request a Z measurement.
+    measure_z_dynq,
     /// Convert a block to a borrowed block to allow dynamic qubits to be borrowed.
     borrow,
     /// Extraction of dynamic logical qubit from a borrowed block.
@@ -475,6 +479,14 @@ impl MakeOpDef for IcebergOpDef {
                 ),
             )
             .into(),
+            measure_one_z => PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(
+                    vec_of_blocks_and_ints_and_angles(1, 1, 0),
+                    vec![measurement_type(), block_tv(0)],
+                ),
+            )
+            .into(),
             alloc_dynq => Signature::new(vec![], vec![dynamic_logical_qubit_type()]).into(),
             try_alloc_dynq => Signature::new(
                 vec![],
@@ -493,6 +505,9 @@ impl MakeOpDef for IcebergOpDef {
             cx_dynq => sig_qubits_angles(2, 0),
             try_measure_x_dynq => sig_qubit_meas(),
             try_measure_z_dynq => sig_qubit_meas(),
+            measure_z_dynq => {
+                Signature::new(vec![dynamic_logical_qubit_type()], vec![measurement_type()]).into()
+            }
             borrow => PolyFuncTypeRV::new(
                 vec![TypeParam::max_nat_kind()],
                 FuncValueType::new(vec![block_tv(0)], vec![borrowed_block_tv(0)]),
@@ -565,7 +580,7 @@ mod tests {
     fn test_iceberg_ops_extension() {
         assert_eq!(EXTENSION.name() as &str, "guppyft.iceberg.ops");
         assert_eq!(EXTENSION.types().count(), 0);
-        assert_eq!(EXTENSION.operations().count(), 61);
+        assert_eq!(EXTENSION.operations().count(), 63);
     }
 
     #[test]
