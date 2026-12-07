@@ -810,7 +810,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "ipykernel" },
     { name = "marimo" },
     { name = "matplotlib" },
     { name = "maturin" },
@@ -826,7 +825,6 @@ dev = [
     { name = "ruff" },
 ]
 docs = [
-    { name = "ipykernel" },
     { name = "marimo" },
     { name = "matplotlib" },
     { name = "myst-nb" },
@@ -839,7 +837,6 @@ docs = [
     { name = "sphinx-tabs" },
 ]
 examples = [
-    { name = "ipykernel" },
     { name = "marimo" },
     { name = "matplotlib" },
     { name = "qnexus" },
@@ -871,7 +868,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "ipykernel", specifier = ">=7.3.0" },
     { name = "marimo", specifier = ">=0.25.2" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "maturin", specifier = ">=1.15.0,<2" },
@@ -887,7 +883,6 @@ dev = [
     { name = "ruff", specifier = ">=0.16.6" },
 ]
 docs = [
-    { name = "ipykernel", specifier = ">=7.3.0" },
     { name = "marimo", specifier = ">=0.25.2" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "myst-nb", specifier = ">=1.4.0" },
@@ -900,7 +895,6 @@ docs = [
     { name = "sphinx-tabs", specifier = ">=3.5.0" },
 ]
 examples = [
-    { name = "ipykernel", specifier = ">=7.3.0" },
     { name = "marimo", specifier = ">=0.25.2" },
     { name = "matplotlib", specifier = ">=3.11.2" },
     { name = "qnexus", specifier = ">=0.52.0" },

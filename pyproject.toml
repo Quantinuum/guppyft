@@ -60,7 +60,6 @@ docs = [
     "matplotlib>=3.11.2",
 ]
 examples = [
-    "ipykernel>=7.3.0",
     "marimo>=0.25.2",
     "matplotlib>=3.11.2",
     "qnexus>=0.52.0",
