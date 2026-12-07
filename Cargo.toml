@@ -11,7 +11,7 @@ edition = "2024"
 
 [workspace.dependencies]
 # Binary ECC loading is unused and pulls in an older, vulnerable zstd dependency.
-tket = { git = "https://github.com/Quantinuum/tket2", rev = "a3dda6104512ee55c30d4aea4557326cc2244ff0", default-features = false }
+tket = { version = "0.23.2", default-features = false }
 hugr = "0.31.1"
 hugr-core = "0.31.1"
 itertools = "0.15.0"
