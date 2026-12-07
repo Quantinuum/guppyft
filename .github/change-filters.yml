@@ -1,17 +1,23 @@
 # Filters used by [dorny/path-filters](https://github.com/dorny/paths-filter)
 # to detect changes in each subproject, and only run the corresponding jobs.
 
+base: &base
+  - ".github/**"
+
 encoder: &encoder
+  - *base
   - "Cargo.toml"
   - "Cargo.lock"
   - "rust/**"
 
 extensions: &extensions
+  - *base
   - "Cargo.toml"
   - "Cargo.lock"
   - "extensions/**"
 
 extensions_data: &extensions_data
+  - *base
   - "src/guppyft/extensions/data/**"
 
 rust:
