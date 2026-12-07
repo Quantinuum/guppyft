@@ -855,8 +855,8 @@ test = [
 
 [package.metadata]
 requires-dist = [
-    { name = "guppylang", specifier = ">=1.2.0,<1.4.0" },
-    { name = "guppylang-internals", specifier = ">=1.2.0,<1.4.0" },
+    { name = "guppylang", specifier = ">=1.2.3,<1.4.0" },
+    { name = "guppylang-internals", specifier = ">=1.2.3,<1.4.0" },
     { name = "hugr", specifier = ">=0.18.6" },
     { name = "opentelemetry-api", specifier = ">=1.45.2" },
     { name = "selene-sim", specifier = ">=0.3.0,!=0.3.5" },
