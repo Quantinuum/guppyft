@@ -810,7 +810,7 @@
     "measure_one_z": {
       "extension": "guppyft.iceberg.ops",
       "name": "measure_one_z",
-      "description": "Request a Z measurement of a logical slot being released.",
+      "description": "Destructive measurement of one qubit in the Z basis.",
       "signature": {
         "params": [
           {
