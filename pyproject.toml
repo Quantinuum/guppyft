@@ -76,6 +76,10 @@ test = [
     "opentelemetry-sdk>=1.45.2",
 ]
 
+[tool.uv.sources]
+guppylang = { git = "https://github.com/Quantinuum/guppylang", branch = "doug/stdlib-pointers", subdirectory = "guppylang" }
+guppylang-internals = { git = "https://github.com/Quantinuum/guppylang", branch = "doug/stdlib-pointers", subdirectory = "guppylang-internals" }
+
 [tool.mypy]
 strict = true
 allow_redefinition = true
