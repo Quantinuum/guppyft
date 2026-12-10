@@ -20,7 +20,7 @@ def _(mo):
 
     We have seen in the [Steane code example](https://docs.quantinuum.com/guppy/ft/examples/steane_encoding.html) that Guppy FT provides automatic encoding for Guppy programs. In this demonstration, we will show automatic encoding for the $[[k+2, k, 2]]$ Iceberg architecture. The Iceberg code has distance $2$, so it can detect an arbitrary single-qubit error. Once an error is detected, the program can exit early and skip any remaining gates.
 
-    Iceberg encoding uses Nexus Console, Quantinuum's cloud platform. The workflow has three steps.
+    Iceberg encoding uses Nexus Console, Quantinuum's cloud platform. The workflow comprises three steps.
 
     1. Write and compile a computational program in Guppy independently of QEC or fault tolerance.
     2. Use the [`IcebergBuilder`](https://docs.quantinuum.com/guppy/ft/api/generated/guppyft.code.iceberg.encode.IcebergBuilder.html) class to specify the number of logical qubits per block, the number of blocks, and a policy for inserting quantum error detection (QED) cycles.
