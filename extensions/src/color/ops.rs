@@ -8,6 +8,8 @@ use hugr::{
     types::{FuncValueType, PolyFuncTypeRV, TypeArg, type_param::TypeParam},
 };
 
+use tket::extension::rotation::rotation_type;
+
 use super::types::block_type;
 use crate::std::types::logical_measurement_type;
 
@@ -42,6 +44,11 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             ("h", "Apply a logical H gate.", one_block.clone()),
             ("s", "Apply a logical S gate.", one_block.clone()),
             ("sdg", "Apply a logical S dagger gate.", one_block),
+            (
+                "rz",
+                "Apply a logical Z rotation.",
+                FuncValueType::new(vec![block.clone(), rotation_type()], vec![block.clone()]),
+            ),
             (
                 "cx",
                 "Apply a logical CX gate from the first block to the second.",

@@ -4,6 +4,7 @@ import pytest
 from hugr.build.dfg import Dfg
 from hugr.cli import validate
 from hugr.tys import BoundedNatArg, FunctionType, TypeBound
+from tket.extensions import rotation
 
 from guppyft.extensions import color_ops, color_types, std_types
 
@@ -15,7 +16,8 @@ def test_color_logical_circuit(n: int, d: int) -> None:
     assert block.args == args
     assert block.type_bound() == TypeBound.Linear
 
-    dfg = Dfg()
+    dfg = Dfg(rotation.rotation)
+    [angle] = dfg.inputs()
     control = dfg.add_op(color_ops.prep_zero(n, d))
     target = dfg.add_op(color_ops.prep_zero(n, d))
     for gate in (
@@ -27,6 +29,9 @@ def test_color_logical_circuit(n: int, d: int) -> None:
         color_ops.sdg,
     ):
         control = dfg.add_op(gate(n, d), control)
+    rz = color_ops.rz(n, d)
+    assert rz.outer_signature() == FunctionType([block, rotation.rotation], [block])
+    control = dfg.add_op(rz, control, angle)
     cx = color_ops.cx(n, d)
     assert cx.args == args
     control, target = dfg.add_op(cx, control, target)

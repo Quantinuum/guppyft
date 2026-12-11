@@ -2,11 +2,12 @@
 
 import functools
 
-from hugr.ext import Extension, OpDef, TypeDef
+from hugr.ext import Extension, ExtensionRegistry, OpDef, TypeDef
 from hugr.ops import ExtOp
 from hugr.tys import BoundedNatArg, ExtType, FunctionType
+from tket.extensions import rotation
 
-from ._util import load_extension
+from ._util import load_extension, load_extension_json
 from .std import StdTypesExtension
 
 
@@ -36,9 +37,10 @@ class ColorOpsExtension:
 
     def __call__(self) -> Extension:
         """Return the color code operations extension."""
-        return load_extension(
-            "guppyft.color.ops", ("guppyft.color.types", "guppyft.std.types")
+        registry = ExtensionRegistry.from_extensions(
+            [_COLOR_TYPES(), _STD_TYPES(), rotation()]
         )
+        return Extension.from_json(load_extension_json("guppyft.color.ops"), registry)
 
     def _block_op(
         self, definition: OpDef, n: int, d: int, *, inputs: int = 1, outputs: int = 1
@@ -120,6 +122,19 @@ class ColorOpsExtension:
     def sdg(self, n: int, d: int) -> ExtOp:
         """Apply a logical S dagger gate."""
         return self._block_op(self.sdg_def, n, d)
+
+    @functools.cached_property
+    def rz_def(self) -> OpDef:
+        """Return the generic definition of the logical Z rotation."""
+        return self().get_op("rz")
+
+    def rz(self, n: int, d: int) -> ExtOp:
+        """Apply a logical Z rotation."""
+        block = _COLOR_TYPES.color_block(n, d)
+        return self.rz_def.instantiate(
+            [BoundedNatArg(n), BoundedNatArg(d)],
+            FunctionType([block, rotation.rotation], [block]),
+        )
 
     @functools.cached_property
     def cx_def(self) -> OpDef:
