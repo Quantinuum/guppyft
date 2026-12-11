@@ -2,7 +2,7 @@
 
 import functools
 
-from hugr.ext import Extension, TypeDef
+from hugr.ext import Extension, OpDef, TypeDef
 from hugr.ops import ExtOp
 from hugr.tys import BoundedNatArg, ExtType, FunctionType
 
@@ -41,62 +41,104 @@ class ColorOpsExtension:
         )
 
     def _block_op(
-        self, name: str, n: int, d: int, *, inputs: int = 1, outputs: int = 1
+        self, definition: OpDef, n: int, d: int, *, inputs: int = 1, outputs: int = 1
     ) -> ExtOp:
         block = _COLOR_TYPES.color_block(n, d)
-        return (
-            self()
-            .get_op(name)
-            .instantiate(
-                [BoundedNatArg(n), BoundedNatArg(d)],
-                FunctionType([block] * inputs, [block] * outputs),
-            )
+        return definition.instantiate(
+            [BoundedNatArg(n), BoundedNatArg(d)],
+            FunctionType([block] * inputs, [block] * outputs),
         )
+
+    @functools.cached_property
+    def prep_zero_def(self) -> OpDef:
+        """Return the generic definition of logical zero preparation."""
+        return self().get_op("prep_zero")
 
     def prep_zero(self, n: int, d: int) -> ExtOp:
         """Prepare a block in the logical zero state."""
-        return self._block_op("prep_zero", n, d, inputs=0)
+        return self._block_op(self.prep_zero_def, n, d, inputs=0)
+
+    @functools.cached_property
+    def free_def(self) -> OpDef:
+        """Return the generic operation definition for freeing a logical block."""
+        return self().get_op("free")
 
     def free(self, n: int, d: int) -> ExtOp:
         """Free a logical block."""
-        return self._block_op("free", n, d, outputs=0)
+        return self._block_op(self.free_def, n, d, outputs=0)
+
+    @functools.cached_property
+    def x_def(self) -> OpDef:
+        """Return the generic operation definition for applying a logical X gate."""
+        return self().get_op("x")
 
     def x(self, n: int, d: int) -> ExtOp:
         """Apply a logical X gate."""
-        return self._block_op("x", n, d)
+        return self._block_op(self.x_def, n, d)
+
+    @functools.cached_property
+    def y_def(self) -> OpDef:
+        """Return the generic operation definition for applying a logical Y gate."""
+        return self().get_op("y")
 
     def y(self, n: int, d: int) -> ExtOp:
         """Apply a logical Y gate."""
-        return self._block_op("y", n, d)
+        return self._block_op(self.y_def, n, d)
+
+    @functools.cached_property
+    def z_def(self) -> OpDef:
+        """Return the generic operation definition for applying a logical Z gate."""
+        return self().get_op("z")
 
     def z(self, n: int, d: int) -> ExtOp:
         """Apply a logical Z gate."""
-        return self._block_op("z", n, d)
+        return self._block_op(self.z_def, n, d)
+
+    @functools.cached_property
+    def h_def(self) -> OpDef:
+        """Return the generic operation definition for applying a logical H gate."""
+        return self().get_op("h")
 
     def h(self, n: int, d: int) -> ExtOp:
         """Apply a logical H gate."""
-        return self._block_op("h", n, d)
+        return self._block_op(self.h_def, n, d)
+
+    @functools.cached_property
+    def s_def(self) -> OpDef:
+        """Return the generic operation definition for applying a logical S gate."""
+        return self().get_op("s")
 
     def s(self, n: int, d: int) -> ExtOp:
         """Apply a logical S gate."""
-        return self._block_op("s", n, d)
+        return self._block_op(self.s_def, n, d)
+
+    @functools.cached_property
+    def sdg_def(self) -> OpDef:
+        """Return the generic definition of the logical S dagger gate."""
+        return self().get_op("sdg")
 
     def sdg(self, n: int, d: int) -> ExtOp:
         """Apply a logical S dagger gate."""
-        return self._block_op("sdg", n, d)
+        return self._block_op(self.sdg_def, n, d)
+
+    @functools.cached_property
+    def cx_def(self) -> OpDef:
+        """Return the generic operation definition for applying a logical CX gate."""
+        return self().get_op("cx")
 
     def cx(self, n: int, d: int) -> ExtOp:
         """Apply a logical CX gate from the first block to the second."""
-        return self._block_op("cx", n, d, inputs=2, outputs=2)
+        return self._block_op(self.cx_def, n, d, inputs=2, outputs=2)
+
+    @functools.cached_property
+    def measure_z_def(self) -> OpDef:
+        """Return the generic definition of destructive logical Z measurement."""
+        return self().get_op("measure_z")
 
     def measure_z(self, n: int, d: int) -> ExtOp:
         """Consume a block and measure its logical qubit in the Z basis."""
         block = _COLOR_TYPES.color_block(n, d)
-        return (
-            self()
-            .get_op("measure_z")
-            .instantiate(
-                [BoundedNatArg(n), BoundedNatArg(d)],
-                FunctionType([block], [_STD_TYPES.logical_measurement(1)]),
-            )
+        return self.measure_z_def.instantiate(
+            [BoundedNatArg(n), BoundedNatArg(d)],
+            FunctionType([block], [_STD_TYPES.logical_measurement(1)]),
         )
