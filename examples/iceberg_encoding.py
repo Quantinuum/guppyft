@@ -26,6 +26,8 @@ def _(mo):
     2. Use the [`IcebergBuilder`](https://docs.quantinuum.com/guppy/ft/api/generated/guppyft.code.iceberg.encode.IcebergBuilder.html) class to specify the number of logical qubits per block, the number of blocks, and a policy for inserting quantum error detection (QED) cycles.
     3. Upload the annotated program to Nexus Console, which compiles it to physical gates and executes it on a device or simulator.
 
+    > **Note**
+    >
     > As discussed in our [Getting Started page](https://docs.quantinuum.com/guppy/ft/getting_started.html#early-fault-tolerance), the encoded program will be larger and more expensive to run, and we cannot guarantee that the error rate will be reduced.
 
     ## Setup
