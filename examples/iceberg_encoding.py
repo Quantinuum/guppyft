@@ -494,17 +494,45 @@ def _(
     lower_threshold,
     mo,
 ):
+    from html import escape
+
     def format_fraction(numerator, denominator):
         """Format a ratio when there are shots to compare."""
         if not denominator:
             return "—"
         return f"{numerator}/{denominator} ({numerator / denominator:.2%})"
 
-    mo.md(f"""
-    | QED threshold | Results | Completed / total | Correct / completed |
-    | --- | --- | --- | --- |
-    | {baseline_threshold} | {baseline_source} | {format_fraction(baseline_results.completed, baseline_results.total)} | {format_fraction(baseline_results.correct, baseline_results.completed)} |
-    | {lower_threshold} | {lower_source} | {format_fraction(lower_results.completed, lower_results.total)} | {format_fraction(lower_results.correct, lower_results.completed)} |
+    rows = []
+    for threshold, source, results in (
+        (baseline_threshold, baseline_source, baseline_results),
+        (lower_threshold, lower_source, lower_results),
+    ):
+        completed = format_fraction(results.completed, results.total)
+        correct = format_fraction(results.correct, results.completed)
+        rows.append(f"""
+        <tr>
+            <th scope="row"><p>{threshold}</p></th>
+            <td><p>{escape(source)}</p></td>
+            <td><p>{completed}</p></td>
+            <td><p>{correct}</p></td>
+        </tr>
+        """)
+
+    # Apply both themes' table styles without marimo's Markdown wrapper.
+    mo.Html(f"""
+    <div class="table-wrapper container markdown prose dark:prose-invert">
+        <table class="docutils align-default">
+            <thead>
+                <tr>
+                    <th scope="col"><p>QED threshold</p></th>
+                    <th scope="col"><p>Results</p></th>
+                    <th scope="col"><p>Completed / total</p></th>
+                    <th scope="col"><p>Correct / completed</p></th>
+                </tr>
+            </thead>
+            <tbody>{"".join(rows)}</tbody>
+        </table>
+    </div>
     """)
     return
 
