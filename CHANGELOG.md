@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.3](https://github.com/Quantinuum/guppyft/compare/v0.7.2...v0.7.3) (2026-12-11)
+
+
+### Documentation
+
+* Convert example notebooks to marimo ([#548](https://github.com/Quantinuum/guppyft/issues/548)) ([02d1684](https://github.com/Quantinuum/guppyft/commit/02d168403cece5698f0f65d17bfbd5f111084bda))
+* Fix use of comprises ([#604](https://github.com/Quantinuum/guppyft/issues/604)) ([1f574d2](https://github.com/Quantinuum/guppyft/commit/1f574d2d8a08bdf5e86d2702115150d4513d72af))
+
 ## [0.7.2](https://github.com/Quantinuum/guppyft/compare/v0.7.1...v0.7.2) (2026-12-04)
 
 
