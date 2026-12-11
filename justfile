@@ -54,6 +54,10 @@ format-python:
 gen-extensions:
     cargo run -p extensions gen-extensions -o src/guppyft/extensions/data --unversioned
 
+# Open an example notebook in marimo.
+edit-notebook example_file:
+    uv run --group examples marimo edit {{ quote(example_file) }}
+
 [doc("""
   Build the Python Sphinx docs. The html pages are in the docs/build directory.
   Pass `--debug` to show warnings and code-cell errors, or `--clean` to remove generated files first.
