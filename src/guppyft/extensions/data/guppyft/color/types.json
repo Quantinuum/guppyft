@@ -1,0 +1,26 @@
+{
+  "version": "0.0.1",
+  "name": "guppyft.color.types",
+  "types": {
+    "block": {
+      "extension": "guppyft.color.types",
+      "name": "block",
+      "params": [
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        },
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        }
+      ],
+      "description": "A [[n, 1, d]] color code block with n physical qubits and distance d.",
+      "bound": {
+        "b": "Explicit",
+        "bound": "A"
+      }
+    }
+  },
+  "operations": {}
+}

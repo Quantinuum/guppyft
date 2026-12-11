@@ -1,6 +1,7 @@
 """HUGR extension definitions for QEC codes."""
 
-from guppyft.extensions import helix, iceberg, std, steane, toy_k2
+from guppyft.extensions import color, helix, iceberg, std, steane, toy_k2
+from guppyft.extensions.color import ColorOpsExtension, ColorTypesExtension
 from guppyft.extensions.helix import HelixOpsExtension, HelixTypesExtension
 from guppyft.extensions.iceberg import IcebergOpsExtension, IcebergTypesExtension
 from guppyft.extensions.std import StdOpsExtension, StdTypesExtension
@@ -8,6 +9,9 @@ from guppyft.extensions.steane import SteaneOpsExtension, SteaneTypesExtension
 from guppyft.extensions.toy_k2 import ToyK2OpsExtension, ToyK2TypesExtension
 
 __all__ = [
+    "color",
+    "color_ops",
+    "color_types",
     "helix",
     "helix_ops",
     "helix_types",
@@ -25,6 +29,8 @@ __all__ = [
     "toy_k2_types",
 ]
 
+color_ops: ColorOpsExtension = color.ColorOpsExtension()
+color_types: ColorTypesExtension = color.ColorTypesExtension()
 helix_ops: HelixOpsExtension = helix.HelixOpsExtension()
 helix_types: HelixTypesExtension = helix.HelixTypesExtension()
 iceberg_ops: IcebergOpsExtension = iceberg.IcebergOpsExtension()

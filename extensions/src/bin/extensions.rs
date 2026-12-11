@@ -9,6 +9,8 @@ fn main() -> Result<()> {
     match CliArgs::parse() {
         CliArgs::GenExtensions(args) => {
             let reg = ExtensionRegistry::new([
+                extensions::color::types::EXTENSION.to_owned(),
+                extensions::color::ops::EXTENSION.to_owned(),
                 extensions::iceberg::types::EXTENSION.to_owned(),
                 extensions::iceberg::ops::EXTENSION.to_owned(),
                 extensions::steane::types::EXTENSION.to_owned(),
