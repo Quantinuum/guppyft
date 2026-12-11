@@ -11,15 +11,17 @@ mod _bindings {
     #[pymodule_export]
     use super::hugr::RsHugr;
     use crate::{implement_ops, replacement};
-    use anyhow::Context;
+    use anyhow::{Context, bail};
     use hugr_core::extension::ExtensionId;
+    use hugr_core::hugr::internal::HugrMutInternals;
+    use hugr_core::types::{CustomType, Type};
     use itertools::Itertools as _;
     use pyo3::exceptions::PyValueError;
     use pyo3::prelude::*;
-    use std::collections::{BTreeMap, HashSet};
-    use tket::hugr::HugrView;
+    use std::collections::{BTreeMap, HashMap, HashSet};
     use tket::hugr::extension::ExtensionRegistry;
     use tket::hugr::types::TypeArg;
+    use tket::hugr::{Hugr, HugrView};
     use tket::passes::ComposablePass;
 
     /// A single [`hugr::types::TypeArg`] value as passed from Python, either an int
@@ -39,8 +41,40 @@ mod _bindings {
         }
     }
 
+    fn decode_type_replacements(
+        replacements: Option<&RsHugr>,
+        program: &mut Hugr,
+    ) -> anyhow::Result<HashMap<CustomType, Type>> {
+        let mut type_map = HashMap::new();
+        let Some(RsHugr { hugr }) = replacements else {
+            return Ok(type_map);
+        };
+        for node in hugr.children(hugr.module_root()) {
+            let decl = hugr
+                .get_optype(node)
+                .as_func_decl()
+                .context("Expected a function declaration for each explicit type replacement")?;
+            let signature = decl
+                .signature()
+                .instantiate(&[])
+                .context("Invalid type replacement signature")?;
+            let ([source], [destination]) = (signature.input.as_ref(), signature.output.as_ref())
+            else {
+                bail!("Expected one source and one destination per explicit type replacement");
+            };
+            let Some(source) = source.as_extension() else {
+                bail!("Type replacement source must be a concrete extension type, got {source}");
+            };
+            if let Some(previous) = type_map.insert(source.clone(), destination.clone()) {
+                replacement::check_type_replacement(source, &previous, destination)?;
+            }
+        }
+        program.extensions_mut().extend(hugr.extensions().clone());
+        Ok(type_map)
+    }
+
     #[pyfunction]
-    #[pyo3(signature = (rs_hugr, op_replacements, compound_op_replacements, ty_replacements, extensions=None, *, adapt_rotation_inputs=false))]
+    #[pyo3(signature = (rs_hugr, op_replacements, compound_op_replacements, ty_replacements, extensions=None, *, adapt_rotation_inputs=false, explicit_type_replacements=None))]
     fn _run_replacement_compiler(
         rs_hugr: &mut RsHugr,
         op_replacements: BTreeMap<(String, String), (String, String, Vec<PyTypeArgValue>)>,
@@ -48,6 +82,7 @@ mod _bindings {
         ty_replacements: BTreeMap<(String, String), (String, String)>,
         extensions: Option<String>,
         adapt_rotation_inputs: bool,
+        explicit_type_replacements: Option<RsHugr>,
     ) -> PyResult<()> {
         let op_replacements = op_replacements
             .into_iter()
@@ -63,6 +98,8 @@ mod _bindings {
             .collect();
 
         let hugr = &mut rs_hugr.hugr;
+        let type_map = decode_type_replacements(explicit_type_replacements.as_ref(), hugr)
+            .map_err(|err| PyValueError::new_err(format!("{err:#}")))?;
         let extensions = match extensions {
             Some(json) => Some(
                 ExtensionRegistry::load_json(json.as_bytes(), hugr.extensions()).map_err(|e| {
@@ -78,7 +115,8 @@ mod _bindings {
             ty_replacements,
             extensions,
             adapt_rotation_inputs,
-        );
+        )
+        .with_explicit_type_replacements(type_map);
         compiler.run(hugr).map_err(|e| {
             PyValueError::new_err(format!("Error running replacement compiler: {e}"))
         })?;

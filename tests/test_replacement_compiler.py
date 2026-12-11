@@ -7,11 +7,45 @@ from guppylang.emulator import EmulatorBuilder
 from guppylang.std.angles import angle
 from guppylang.std.platform import output
 from guppylang.std.quantum import h, measure, qubit, rz
-from hugr import Hugr
+from hugr import Hugr, tys
 from hugr.build import Module
+from hugr.ops import FuncDefn
 from hugr.std import _std_extensions
+from tket.extensions import measurement
 
-from guppyft.encode import ReplacementCompiler
+from guppyft.encode import ReplacementCompiler, TypeReplacement
+from guppyft.extensions import color_types
+
+
+def test_explicit_type_replacement() -> None:
+    module = Module()
+    inputs = [tys.Qubit, measurement.measurement_t]
+    identity = module.define_function("identity", inputs, inputs)
+    identity.set_outputs(*identity.inputs())
+    module.hugr.entrypoint = identity.parent_node
+    pkg = module.hugr.to_package()
+    block = color_types.color_block(19, 5)
+    readout = tys.Tuple(measurement.measurement_t, tys.Bool)
+    replacements = (
+        TypeReplacement(tys.Qubit, block),
+        TypeReplacement(measurement.measurement_t, readout),
+    )
+
+    compiler = ReplacementCompiler(
+        op_replacements={}, explicit_type_replacements=replacements
+    )
+    [compiled] = compiler.compile(pkg).modules
+    entrypoint = compiled.entrypoint_op()
+    assert isinstance(entrypoint, FuncDefn)
+    assert entrypoint.inputs == entrypoint.outputs == [block, readout]
+
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        ty_replacements={("prelude", "qubit"): ("prelude", "qubit")},
+        explicit_type_replacements=replacements,
+    )
+    with pytest.raises(ValueError, match="Type replacement mismatch"):
+        compiler.compile(pkg)
 
 
 def _wrap_func(func: GuppyFunctionDefinition[[qubit], None]) -> Hugr[Any]:

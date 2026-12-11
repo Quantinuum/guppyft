@@ -21,6 +21,7 @@ from ._implement_ops import (
     TyReplacements,
     implement_ops,
 )
+from ._type_replacement import TypeReplacement
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -39,6 +40,7 @@ __all__ = [
     "OpReplacements",
     "ReplacementCompiler",
     "TyReplacements",
+    "TypeReplacement",
     "UncompilableError",
     "annotate_encoding",
     "encode",
