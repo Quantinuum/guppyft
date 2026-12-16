@@ -20,8 +20,14 @@ use hugr_core::types::{CustomType, SumType, Transformable, TypeArg, TypeName};
 use hugr_core::{Direction, IncomingPort, PortIndex, Visibility};
 use itertools::Itertools;
 use std::collections::{BTreeMap, HashMap, HashSet, hash_map::Entry};
+use tket::extension::cell::{CELL_TYPE_ID, EXTENSION_ID as CELL_EXTENSION_ID};
+use tket::extension::guppy::{DROP_OP_NAME, GUPPY_EXTENSION};
+use tket::extension::measurement::measurement_custom_type;
 use tket::extension::rotation::{RotationOpBuilder, rotation_type};
-use tket::passes::replace_types::handlers::register_linear_array_op_replacements;
+use tket::passes::replace_types::Linearizer;
+use tket::passes::replace_types::handlers::{
+    register_cell_ownership, register_linear_array_op_replacements,
+};
 use tket::passes::utils::unpack_container::type_unpack::array_args;
 use tket::passes::{
     ComposablePass, PassScope, ReplaceTypes, WithScope, replace_types::ReplaceTypesError,
@@ -417,12 +423,37 @@ impl<'a, H: HugrMut<Node = Node>> OpReplacer<'a, H> {
         types: HashMap<CustomType, Type>,
         adapt_rotation_inputs: bool,
     ) -> Self {
+        let replaces_measurement_with_cell = types
+            .get(&measurement_custom_type())
+            .and_then(|ty| ty.as_extension())
+            .is_some_and(|ty| ty.extension() == &CELL_EXTENSION_ID && ty.name() == &CELL_TYPE_ID);
         let mut type_replacer = ReplaceTypes::default();
         for (src, tgt) in types {
             type_replacer.set_replace_type(src, tgt);
         }
 
         register_linear_array_op_replacements(&mut type_replacer);
+        if replaces_measurement_with_cell {
+            register_cell_ownership(&mut type_replacer);
+            // Guppy may explicitly drop containers that now hold Cell handles.
+            type_replacer.set_replace_parametrized_op(
+                GUPPY_EXTENSION.get_op(DROP_OP_NAME.as_str()).unwrap(),
+                |args, rt| {
+                    let [ty] = args else {
+                        unreachable!("Guppy drop expects one type argument")
+                    };
+                    let ty = Type::try_from(ty.clone()).unwrap();
+                    if ty.copyable()
+                        || !ty
+                            .used_extensions()
+                            .is_ok_and(|extensions| extensions.contains(&CELL_EXTENSION_ID))
+                    {
+                        return Ok(None);
+                    }
+                    Ok(Some(rt.get_linearizer().copy_discard_op(&ty, 0)?))
+                },
+            );
+        }
 
         Self::new(hugr, type_replacer, adapt_rotation_inputs)
     }
@@ -597,12 +628,16 @@ impl<'a, H: HugrMut<Node = Node>> OpReplacer<'a, H> {
 mod tests {
     use super::*;
     use hugr::builder::{
-        Container, Dataflow, DataflowSubContainer, FunctionBuilder, ModuleBuilder,
+        Container, Dataflow, DataflowHugr, DataflowSubContainer, FunctionBuilder, ModuleBuilder,
     };
-    use hugr::extension::prelude::{qb_t, usize_t};
+    use hugr::extension::prelude::{bool_t, qb_t, usize_t};
     use hugr::types::{Signature, type_param::TypeParam};
     use hugr_core::builder::HugrBuilder;
     use hugr_core::ops::handle::NodeHandle;
+    use hugr_core::std_extensions::arithmetic::int_types::int_type;
+    use hugr_core::std_extensions::collections::array::array_type;
+    use tket::extension::cell::cell_type;
+    use tket::passes::replace_types::{LinearizeError, ReplacementOptions};
 
     fn replacement_hugr(
         signature: PolyFuncType,
@@ -615,6 +650,61 @@ mod tests {
             .finish_with_outputs(output_inputs.iter().map(|&index| args[index]))?
             .node();
         Ok((module.finish_hugr()?, node))
+    }
+
+    #[test]
+    fn replacing_int_with_cell_does_not_enable_cell_linearization() -> anyhow::Result<()> {
+        let int = int_type(6u64);
+        let cell = cell_type(int.clone());
+        let builder = DFGBuilder::new(Signature::new([int.clone()], [int.clone(), int.clone()]))?;
+        let [value] = builder.input_wires_arr();
+        // The copyable input can fan out in the original HUGR.
+        let mut program = builder.finish_hugr_with_outputs([value, value])?;
+        let source = int.as_extension().unwrap().clone();
+        let types = HashMap::from([(source.clone(), cell.clone())]);
+        let mut replacer = OpReplacer::new_with_types(&mut program, types, false);
+        // Keep the int inside the target Cell to avoid recursively reapplying the mapping.
+        replacer.type_replacer.set_replace_type_with_options(
+            source,
+            cell.clone(),
+            ReplacementOptions::default(),
+        );
+
+        let error = replacer
+            .finish()
+            .expect_err("an int replacement must not enable shared Cell ownership");
+        assert_eq!(
+            error.downcast::<ReplaceTypesError>()?,
+            ReplaceTypesError::LinearizeError(LinearizeError::NeedCopyDiscard(Box::new(cell)))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn drops_array_of_cell_backed_measurements() -> anyhow::Result<()> {
+        let measurement = measurement_custom_type();
+        let measurements = array_type(2, measurement.clone().into());
+        let drop = GUPPY_EXTENSION
+            .instantiate_extension_op(DROP_OP_NAME.as_str(), [measurements.clone().into()])?;
+        let drop_id = drop.qualified_id();
+        let mut builder = DFGBuilder::new(Signature::new([measurements], []))?;
+        let [input] = builder.input_wires_arr();
+        builder.add_dataflow_op(drop, [input])?;
+        let mut program = builder.finish_hugr_with_outputs([])?;
+
+        let types = HashMap::from([(measurement, cell_type(bool_t()))]);
+        OpReplacer::new_with_types(&mut program, types, false).finish()?;
+        program.validate()?;
+
+        let ops = program
+            .nodes()
+            .filter_map(|node| program.get_optype(node).as_extension_op())
+            .map(ExtensionOp::qualified_id)
+            .collect_vec();
+        assert!(!ops.contains(&drop_id));
+        // The array discard callback releases one Cell per element.
+        assert!(ops.iter().any(|op| op.as_str() == "tket.cell.Free"));
+        Ok(())
     }
 
     #[test]

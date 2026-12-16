@@ -6,10 +6,13 @@ from guppylang.emulator import EmulatorBuilder
 from guppylang.library import GuppyLibrary, link_name
 from guppylang.std.angles import angle
 from guppylang.std.builtins import array
+from guppylang.std.cell import Cell
 from guppylang.std.debug import state_output
+from guppylang.std.lang import owned
 from guppylang.std.platform import output
-from guppylang.std.quantum import discard, h, rz, x, z
+from guppylang.std.quantum import discard, h, measure, measure_array, rz, x, z
 from hugr.ops import ExtOp
+from tket_exts import measurement
 
 from guppyft.encode import (
     ImplementOpsSpec,
@@ -46,6 +49,67 @@ def test_default_build_wrapper(as_bytes: bool) -> None:
     assert module.entrypoint == entrypoint
 
     EmulatorBuilder().build(pkg1, n_qubits=1).run()
+
+
+def test_drop_array_of_cell_backed_measurements() -> None:
+    @guppy
+    @no_type_check
+    def measure_as_cell(q: qubit @ owned) -> Cell[bool]:
+        discard(q)
+        return Cell(True)
+
+    @guppy
+    def main() -> None:
+        # Guppy emits an explicit drop for the unused array. The replacement
+        # must release each Cell handle in that array.
+        measure_array(array(qubit(), qubit()))
+        output("completed", True)
+
+    ops = OpReplacements().with_func(("tket.quantum", "MeasureFree"), measure_as_cell)
+    spec = ImplementOpsSpec(ops=ops)
+    encoded = implement_ops(main.with_minimal_opt().compile(), spec)
+
+    [shot] = EmulatorBuilder().build(encoded, n_qubits=2).run()
+    assert shot.as_dict() == {"completed": 1}
+
+
+def test_read_cell_backed_measurement_twice() -> None:
+    @guppy
+    @no_type_check
+    def measure_as_cell(q: qubit @ owned) -> Cell[bool]:
+        discard(q)
+        return Cell(True)
+
+    @guppy
+    @no_type_check
+    def read_cell(handle: Cell[bool] @ owned) -> bool:
+        value = handle.read()
+        handle.free()
+        return value
+
+    @guppy
+    def main() -> None:
+        m = measure(qubit())
+        output("first", m.read())
+        output("second", m.read())
+
+    ops = OpReplacements().with_func(("tket.quantum", "MeasureFree"), measure_as_cell)
+    ops.with_func(measurement.read.op_def(), read_cell)
+    encoded = implement_ops(
+        main.with_minimal_opt().compile(), ImplementOpsSpec(ops=ops)
+    )
+
+    [module] = encoded.modules
+    assert (
+        sum(
+            isinstance(data.op, ExtOp)
+            and data.op.op_def().qualified_name() == "tket.cell.Dup"
+            for _, data in module.nodes()
+        )
+        == 1
+    )
+    [shot] = EmulatorBuilder().build(encoded, n_qubits=1).run()
+    assert shot.as_dict() == {"first": 1, "second": 1}
 
 
 @pytest.mark.parametrize(
