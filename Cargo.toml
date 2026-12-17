@@ -14,7 +14,7 @@ edition = "2024"
 tket = { version = "0.23.0", default-features = false }
 hugr = "0.31.0"
 hugr-core = "0.31.0"
-itertools = "0.15.0"
+itertools = "0.16.0"
 derive_more = { version = "2", features = ["display", "from"] }
 anyhow = "1.0.104"
 
