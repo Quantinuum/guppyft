@@ -41,7 +41,7 @@ mod _bindings {
         }
     }
 
-    fn decode_type_replacements(
+    fn decode_ty_replacements(
         replacements: Option<&RsHugr>,
         program: &mut Hugr,
     ) -> anyhow::Result<HashMap<CustomType, Type>> {
@@ -66,7 +66,7 @@ mod _bindings {
                 bail!("Type replacement source must be a concrete extension type, got {source}");
             };
             if let Some(previous) = type_map.insert(source.clone(), destination.clone()) {
-                replacement::check_type_replacement(source, &previous, destination)?;
+                replacement::check_ty_replacement(source, &previous, destination)?;
             }
         }
         program.extensions_mut().extend(hugr.extensions().clone());
@@ -74,7 +74,7 @@ mod _bindings {
     }
 
     #[pyfunction]
-    #[pyo3(signature = (rs_hugr, op_replacements, compound_op_replacements, ty_replacements, extensions=None, *, adapt_rotation_inputs=false, explicit_type_replacements=None))]
+    #[pyo3(signature = (rs_hugr, op_replacements, compound_op_replacements, ty_replacements, extensions=None, *, adapt_rotation_inputs=false, explicit_ty_replacements=None))]
     fn _run_replacement_compiler(
         rs_hugr: &mut RsHugr,
         op_replacements: BTreeMap<(String, String), (String, String, Vec<PyTypeArgValue>)>,
@@ -82,7 +82,7 @@ mod _bindings {
         ty_replacements: BTreeMap<(String, String), (String, String)>,
         extensions: Option<String>,
         adapt_rotation_inputs: bool,
-        explicit_type_replacements: Option<RsHugr>,
+        explicit_ty_replacements: Option<RsHugr>,
     ) -> PyResult<()> {
         let op_replacements = op_replacements
             .into_iter()
@@ -98,7 +98,7 @@ mod _bindings {
             .collect();
 
         let hugr = &mut rs_hugr.hugr;
-        let type_map = decode_type_replacements(explicit_type_replacements.as_ref(), hugr)
+        let type_map = decode_ty_replacements(explicit_ty_replacements.as_ref(), hugr)
             .map_err(|err| PyValueError::new_err(format!("{err:#}")))?;
         let extensions = match extensions {
             Some(json) => Some(
@@ -116,7 +116,7 @@ mod _bindings {
             extensions,
             adapt_rotation_inputs,
         )
-        .with_explicit_type_replacements(type_map);
+        .with_explicit_ty_replacements(type_map);
         compiler.run(hugr).map_err(|e| {
             PyValueError::new_err(format!("Error running replacement compiler: {e}"))
         })?;

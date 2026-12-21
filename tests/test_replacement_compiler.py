@@ -13,11 +13,11 @@ from hugr.ops import FuncDefn
 from hugr.std import _std_extensions
 from tket.extensions import measurement
 
-from guppyft.encode import ReplacementCompiler, TypeReplacement
+from guppyft.encode import ReplacementCompiler, TyReplacement
 from guppyft.extensions import color_types
 
 
-def test_explicit_type_replacement() -> None:
+def test_explicit_ty_replacement() -> None:
     module = Module()
     inputs = [tys.Qubit, measurement.measurement_t]
     identity = module.define_function("identity", inputs, inputs)
@@ -27,12 +27,12 @@ def test_explicit_type_replacement() -> None:
     block = color_types.color_block(19, 5)
     readout = tys.Tuple(measurement.measurement_t, tys.Bool)
     replacements = (
-        TypeReplacement(tys.Qubit, block),
-        TypeReplacement(measurement.measurement_t, readout),
+        TyReplacement(tys.Qubit, block),
+        TyReplacement(measurement.measurement_t, readout),
     )
 
     compiler = ReplacementCompiler(
-        op_replacements={}, explicit_type_replacements=replacements
+        op_replacements={}, explicit_ty_replacements=replacements
     )
     [compiled] = compiler.compile(pkg).modules
     entrypoint = compiled.entrypoint_op()
@@ -42,7 +42,7 @@ def test_explicit_type_replacement() -> None:
     compiler = ReplacementCompiler(
         op_replacements={},
         ty_replacements={("prelude", "qubit"): ("prelude", "qubit")},
-        explicit_type_replacements=replacements,
+        explicit_ty_replacements=replacements,
     )
     with pytest.raises(ValueError, match="Type replacement mismatch"):
         compiler.compile(pkg)

@@ -51,7 +51,7 @@ def _run_replacement_compiler(
         extensions: str | None = None,
         *,
         adapt_rotation_inputs: bool = False,
-        explicit_type_replacements: RsHugr | None = None,
+        explicit_ty_replacements: RsHugr | None = None,
     ) -> None:
     """
     Replace extension ops and types in `rs_hugr` according to the given mappings.
@@ -64,7 +64,7 @@ def _run_replacement_compiler(
     `extensions` is an optional JSON-encoded list of additional extension
     definitions to use when resolving the source/target ops and types, for
     extensions not already registered on `rs_hugr`.
-    `explicit_type_replacements` carries concrete type mappings as declarations.
+    `explicit_ty_replacements` carries concrete type mappings as declarations.
     `adapt_rotation_inputs` changes expected top-level rotation inputs to Guppy
     angle tuples. Call sites insert `to_halfturns` and wrap the resulting floats
     in tuples. Replacement functions keep their signatures.

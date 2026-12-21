@@ -10,7 +10,7 @@ from guppyft._bindings import RsHugr
 
 
 @dataclass(frozen=True)
-class TypeReplacement:
+class TyReplacement:
     """Replace a concrete HUGR extension type with the destination as supplied.
 
     The pass does not apply further replacements inside the destination.
@@ -20,8 +20,8 @@ class TypeReplacement:
     destination: Type
 
 
-def encode_type_replacements(
-    replacements: Sequence[TypeReplacement],
+def encode_ty_replacements(
+    replacements: Sequence[TyReplacement],
 ) -> RsHugr | None:
     if not replacements:
         return None
@@ -31,7 +31,5 @@ def encode_type_replacements(
     module = Module()
     for index, replacement in enumerate(replacements):
         signature = FunctionType([replacement.source], [replacement.destination])
-        module.declare_function(
-            f"type_replacement_{index}", PolyFuncType([], signature)
-        )
+        module.declare_function(f"ty_replacement_{index}", PolyFuncType([], signature))
     return RsHugr.from_bytes(module.hugr.to_bytes())

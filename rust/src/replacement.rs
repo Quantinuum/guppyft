@@ -48,7 +48,7 @@ pub struct ReplacementCompiler {
     op_replacements: BTreeMap<(String, String), (String, String, Vec<TypeArg>)>,
     compound_op_replacements: BTreeMap<(String, String), Hugr>,
     ty_replacements: BTreeMap<(String, String), (String, String)>,
-    explicit_type_replacements: Option<HashMap<CustomType, Type>>,
+    explicit_ty_replacements: Option<HashMap<CustomType, Type>>,
     additional_extensions: Option<ExtensionRegistry>,
     adapt_rotation_inputs: bool,
 }
@@ -72,7 +72,7 @@ fn get_type_from_registry(
     Ok(Some(ty))
 }
 
-pub(crate) fn check_type_replacement(
+pub(crate) fn check_ty_replacement(
     source: &CustomType,
     first: &Type,
     second: &Type,
@@ -96,18 +96,18 @@ impl ReplacementCompiler {
             op_replacements,
             compound_op_replacements,
             ty_replacements,
-            explicit_type_replacements: None,
+            explicit_ty_replacements: None,
             additional_extensions,
             adapt_rotation_inputs,
         }
     }
 
     /// Add concrete type replacements alongside the name-based replacements.
-    pub fn with_explicit_type_replacements(
+    pub fn with_explicit_ty_replacements(
         mut self,
         replacements: HashMap<CustomType, Type>,
     ) -> Self {
-        self.explicit_type_replacements = Some(replacements);
+        self.explicit_ty_replacements = Some(replacements);
         self
     }
 
@@ -140,7 +140,7 @@ impl ReplacementCompiler {
             });
         }
 
-        let type_map = self.explicit_type_replacements.unwrap_or_default();
+        let type_map = self.explicit_ty_replacements.unwrap_or_default();
         for ((src_ext_name, src_ty), (tgt_ext_name, tgt_ty)) in self.ty_replacements {
             let Some(src) = get_type_from_registry(registry, &src_ext_name, &src_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("src", e))?
@@ -155,7 +155,7 @@ impl ReplacementCompiler {
 
             let tgt = tgt.into();
             if let Some(explicit) = type_map.get(&src) {
-                check_type_replacement(&src, explicit, &tgt)?;
+                check_ty_replacement(&src, explicit, &tgt)?;
             } else {
                 replacer.set_replace_type(src, tgt);
             }
