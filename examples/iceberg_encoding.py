@@ -16,7 +16,7 @@ def _(mo):
     mo.md(r"""
     # Using Nexus Console to encode programs with the Iceberg architecture
 
-    > This feature will become available to Nexus Console users in the 26.2 release of the Quantinuum Nexus developer platform. See the [platform release notes](https://docs.quantinuum.com/platform/releases/).
+    > This feature is part of the 26.2 release of the Quantinuum Nexus developer platform and is available to Nexus Console users. See the [platform release notes](https://docs.quantinuum.com/platform/releases/).
 
     We have seen in the [Steane code example](https://docs.quantinuum.com/guppy/ft/examples/steane_encoding.html) that Guppy FT provides automatic encoding for Guppy programs. In this demonstration, we will show automatic encoding for the $[[k+2, k, 2]]$ Iceberg architecture. The Iceberg code has distance $2$, so it can detect an arbitrary single-qubit error. Once an error is detected, the program can exit early and skip any remaining gates.
 
