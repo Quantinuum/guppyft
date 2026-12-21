@@ -1,38 +1,44 @@
 """Guppy structs and definitions for state factories."""
 
-from typing import Generic, no_type_check
+from typing import Self, no_type_check
 
 from guppylang import guppy
 from guppylang.std.builtins import array, exit, panic
 from guppylang.std.collections import Queue, empty_queue
 from guppylang.std.lang import Function, owned
+from guppylang.std.num import nat
 from guppylang.std.option import Option, nothing, some
-from guppylang.std.quantum import Measurement, collect_measurements, qubit
-
-from ._logical_block import LogicalBlock
+from guppylang.std.quantum import Measurement, collect_measurements
 
 __all__ = [
     "PreBlock",
     "StateFactory",
 ]
 
-BLOCK_SIZE = guppy.nat_var("BLOCK_SIZE")
-N_FLAGS = guppy.nat_var("N_FLAGS")
-MAX_BATCH_SIZE = guppy.nat_var("MAX_BATCH_SIZE")
-
 
 @guppy
 @no_type_check
-def _array_any(arr: array[bool, BLOCK_SIZE]) -> bool:
-    for i in range(BLOCK_SIZE):  # noqa: SIM110 # `all` is not yet supported by Guppy
+def _array_any[n: nat](arr: array[bool, n]) -> bool:
+    for i in range(n):  # noqa: SIM110 # `all` is not yet supported by Guppy
         if arr[i]:
             return True
     return False
 
 
+@guppy.protocol
+@no_type_check
+class Discardable:
+    """Something that can be discarded."""
+
+    @guppy.require
+    @no_type_check
+    def discard(self: Self @ owned) -> None:
+        """Discard the value."""
+
+
 @guppy.struct
 @no_type_check
-class PreBlock(Generic[BLOCK_SIZE, N_FLAGS]):  # type: ignore[misc]
+class PreBlock[BLOCK_TYPE: Discardable, N_FLAGS: nat]:
     """Logical block that went through state preparation, but may not have succeeded.
 
     The measurement outcomes specifying if it succeeded have not been read. Hence,
@@ -48,14 +54,12 @@ class PreBlock(Generic[BLOCK_SIZE, N_FLAGS]):  # type: ignore[misc]
         flag_outcomes (array[Measurement, N_FLAGS]): Array of measurement outcomes.
     """
 
-    logical_block: LogicalBlock[BLOCK_SIZE]  # type: ignore[type-arg, valid-type]
-    flag_outcomes: array[Measurement, N_FLAGS]  # type: ignore[valid-type]
+    logical_block: BLOCK_TYPE
+    flag_outcomes: array[Measurement, N_FLAGS]
 
     @guppy
     @no_type_check
-    def force_check(
-        self: "PreBlock[BLOCK_SIZE, N_FLAGS]" @ owned,
-    ) -> Option[LogicalBlock[BLOCK_SIZE]]:
+    def force_check(self: Self @ owned) -> Option[BLOCK_TYPE]:
         """If preparation was successful, return the block, otherwise return `nothing`.
 
         Calling this forces the measurement of the flags to take place (if they had
@@ -70,20 +74,12 @@ class PreBlock(Generic[BLOCK_SIZE, N_FLAGS]):  # type: ignore[misc]
             return some(self.logical_block)
 
 
-@guppy
-@no_type_check
-def _qalloc_dirty() -> LogicalBlock[BLOCK_SIZE]:
-    """Allocate resources for a codeblock, but the qubits are not in a valid logical
-    state."""
-    return LogicalBlock(array(qubit() for _ in range(BLOCK_SIZE)))
-
-
 @guppy.struct
-class StateFactory(Generic[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]):  # type: ignore[misc]
+class StateFactory[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat]:
     """State factory, making preparation attempts in parallel.
 
     Args:
-        BLOCK_SIZE: Number of physical qubits in the logical block.
+        BLOCK_TYPE: The type of block that is prepared by the prep routines.
         N_FLAGS: Number of flag outcomes each `PreBlock` tracks.
         MAX_BATCH_SIZE: Maximum number of states produced in the same batch.
 
@@ -94,32 +90,30 @@ class StateFactory(Generic[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]):  # type: ignor
           queue with `guppylang.std.collections.queue.empty_queue`.
     """
 
-    prep_routine: Function[[], PreBlock[BLOCK_SIZE, N_FLAGS]]  # type: ignore[type-arg,valid-type]
+    prep_routine: Function[[], PreBlock[BLOCK_TYPE, N_FLAGS]]  # type: ignore[type-arg,valid-type]
     max_attempts: int
-    batch: Queue[PreBlock[BLOCK_SIZE, N_FLAGS], MAX_BATCH_SIZE]  # type: ignore[type-arg,valid-type]
+    batch: Queue[PreBlock[BLOCK_TYPE, N_FLAGS], MAX_BATCH_SIZE]  # type: ignore[type-arg,valid-type]
 
     @guppy
     @no_type_check
     @staticmethod
-    def new(
-        prep_routine: Function[[], PreBlock[BLOCK_SIZE, N_FLAGS]], max_attempts: int
-    ) -> "StateFactory[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]":
+    def new[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat](
+        prep_routine: Function[[], PreBlock[BLOCK_TYPE, N_FLAGS]], max_attempts: int
+    ) -> "StateFactory[BLOCK_TYPE, N_FLAGS, MAX_BATCH_SIZE]":
         """Create a new empty state factory."""
         return StateFactory(prep_routine, max_attempts, empty_queue())
 
     @guppy
     @no_type_check
-    def get_state(
-        self: "StateFactory[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]",
-    ) -> LogicalBlock[BLOCK_SIZE]:
+    def get_state(self: Self) -> BLOCK_TYPE:
         """Supply a state using the configured maximum batch size."""
         return self.get_state_with_batch_size_limit(int(MAX_BATCH_SIZE))
 
     @guppy
     @no_type_check
     def get_state_with_batch_size_limit(
-        self: "StateFactory[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]", batch_size_limit: int
-    ) -> LogicalBlock[BLOCK_SIZE]:
+        self: Self, batch_size_limit: int
+    ) -> BLOCK_TYPE:
         """Supply a state with at most `batch_size_limit` candidates prepared per batch.
         Batch size is bounded by `MAX_BATCH_SIZE` and remaining attempts. Cached
         candidates are checked first, even when `batch_size_limit` is zero.
@@ -165,9 +159,7 @@ class StateFactory(Generic[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]):  # type: ignor
 
     @guppy
     @no_type_check
-    def discard(
-        self: "StateFactory[BLOCK_SIZE, N_FLAGS, MAX_BATCH_SIZE]" @ owned,
-    ) -> None:
+    def discard(self: Self @ owned) -> None:
         """Discard all state-preparation candidates in the batch."""
         for blk in self.batch:
             blk.logical_block.discard()
