@@ -19,7 +19,7 @@ __all__ = [
 @guppy
 @no_type_check
 def _array_any[n: nat](arr: array[bool, n]) -> bool:
-    for i in range(n):  # noqa: SIM110 # `all` is not yet supported by Guppy
+    for i in range(n):  # type: ignore[name-defined]  # noqa: SIM110
         if arr[i]:
             return True
     return False
@@ -38,7 +38,7 @@ class Discardable:
 
 @guppy.struct
 @no_type_check
-class PreBlock[BLOCK_TYPE: Discardable, N_FLAGS: nat]:
+class PreBlock[BLOCK_TYPE, N_FLAGS: nat]:
     """Logical block that went through state preparation, but may not have succeeded.
 
     The measurement outcomes specifying if it succeeded have not been read. Hence,
@@ -46,11 +46,11 @@ class PreBlock[BLOCK_TYPE: Discardable, N_FLAGS: nat]:
     occur in parallel.
 
     Args:
-        BLOCK_SIZE: Number of physical qubits in the logical block.
+        BLOCK_TYPE: Candidate block type. Must support `discard` to call `force_check`.
         N_FLAGS: Size of the results array
 
     Attributes:
-        logical_block (LogicalBlock[N]): The candidate logical block
+        logical_block (BLOCK_TYPE): The candidate logical block
         flag_outcomes (array[Measurement, N_FLAGS]): Array of measurement outcomes.
     """
 
@@ -59,7 +59,9 @@ class PreBlock[BLOCK_TYPE: Discardable, N_FLAGS: nat]:
 
     @guppy
     @no_type_check
-    def force_check(self: Self @ owned) -> Option[BLOCK_TYPE]:
+    def force_check[BLOCK_TYPE: Discardable, N_FLAGS: nat](
+        self: "PreBlock[BLOCK_TYPE, N_FLAGS]" @ owned,
+    ) -> Option[BLOCK_TYPE]:
         """If preparation was successful, return the block, otherwise return `nothing`.
 
         Calling this forces the measurement of the flags to take place (if they had
@@ -75,11 +77,12 @@ class PreBlock[BLOCK_TYPE: Discardable, N_FLAGS: nat]:
 
 
 @guppy.struct
-class StateFactory[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat]:
+class StateFactory[BLOCK_TYPE, N_FLAGS: nat, MAX_BATCH_SIZE: nat]:
     """State factory, making preparation attempts in parallel.
 
     Args:
-        BLOCK_TYPE: The type of block that is prepared by the prep routines.
+        BLOCK_TYPE: The type of block prepared by the prep routine. Must support
+          `discard` to get a state or empty the factory.
         N_FLAGS: Number of flag outcomes each `PreBlock` tracks.
         MAX_BATCH_SIZE: Maximum number of states produced in the same batch.
 
@@ -92,12 +95,12 @@ class StateFactory[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat]:
 
     prep_routine: Function[[], PreBlock[BLOCK_TYPE, N_FLAGS]]  # type: ignore[type-arg,valid-type]
     max_attempts: int
-    batch: Queue[PreBlock[BLOCK_TYPE, N_FLAGS], MAX_BATCH_SIZE]  # type: ignore[type-arg,valid-type]
+    batch: Queue[PreBlock[BLOCK_TYPE, N_FLAGS], MAX_BATCH_SIZE]
 
     @guppy
     @no_type_check
     @staticmethod
-    def new[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat](
+    def new[BLOCK_TYPE, N_FLAGS: nat, MAX_BATCH_SIZE: nat](
         prep_routine: Function[[], PreBlock[BLOCK_TYPE, N_FLAGS]], max_attempts: int
     ) -> "StateFactory[BLOCK_TYPE, N_FLAGS, MAX_BATCH_SIZE]":
         """Create a new empty state factory."""
@@ -105,25 +108,31 @@ class StateFactory[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat]:
 
     @guppy
     @no_type_check
-    def get_state(self: Self) -> BLOCK_TYPE:
+    def get_state[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat](
+        self: "StateFactory[BLOCK_TYPE, N_FLAGS, MAX_BATCH_SIZE]",
+    ) -> BLOCK_TYPE:
         """Supply a state using the configured maximum batch size."""
-        return self.get_state_with_batch_size_limit(int(MAX_BATCH_SIZE))
+        return self.get_state_with_batch_size_limit(int(MAX_BATCH_SIZE))  # type: ignore[misc]
 
     @guppy
     @no_type_check
-    def get_state_with_batch_size_limit(
-        self: Self, batch_size_limit: int
+    def get_state_with_batch_size_limit[
+        BLOCK_TYPE: Discardable,
+        N_FLAGS: nat,
+        MAX_BATCH_SIZE: nat,
+    ](
+        self: "StateFactory[BLOCK_TYPE, N_FLAGS, MAX_BATCH_SIZE]", batch_size_limit: int
     ) -> BLOCK_TYPE:
         """Supply a state with at most `batch_size_limit` candidates prepared per batch.
         Batch size is bounded by `MAX_BATCH_SIZE` and remaining attempts. Cached
         candidates are checked first, even when `batch_size_limit` is zero.
         """
-        if MAX_BATCH_SIZE <= 0:
+        if MAX_BATCH_SIZE <= 0:  # type: ignore[misc]
             panic("StateFactory: MAX_BATCH_SIZE must be greater than zero")
         if batch_size_limit < 0:
             exit("StateFactory: batch_size_limit must be non-negative")
-        if batch_size_limit > MAX_BATCH_SIZE:
-            batch_size_limit = int(MAX_BATCH_SIZE)
+        if batch_size_limit > MAX_BATCH_SIZE:  # type: ignore[misc]
+            batch_size_limit = int(MAX_BATCH_SIZE)  # type: ignore[misc]
 
         for attempt in range(self.max_attempts):
             # If empty, request a new batch
@@ -159,7 +168,9 @@ class StateFactory[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat]:
 
     @guppy
     @no_type_check
-    def discard(self: Self @ owned) -> None:
+    def discard[BLOCK_TYPE: Discardable, N_FLAGS: nat, MAX_BATCH_SIZE: nat](
+        self: "StateFactory[BLOCK_TYPE, N_FLAGS, MAX_BATCH_SIZE]" @ owned,
+    ) -> None:
         """Discard all state-preparation candidates in the batch."""
         for blk in self.batch:
             blk.logical_block.discard()
