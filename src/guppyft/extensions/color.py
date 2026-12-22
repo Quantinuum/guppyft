@@ -12,7 +12,7 @@ from .std import StdTypesExtension
 
 
 class ColorTypesExtension:
-    """Extension providing the logical color code block type."""
+    """Extension providing color code block and syndrome types."""
 
     def __call__(self) -> Extension:
         """Return the color code types extension."""
@@ -26,6 +26,15 @@ class ColorTypesExtension:
     def color_block(self, n: int, d: int) -> ExtType:
         """Return a block encoding one logical qubit in `n` qubits with distance `d`."""
         return self.color_block_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
+
+    @functools.cached_property
+    def color_syndrome_def(self) -> TypeDef:
+        """Return the generic color code syndrome type definition."""
+        return self().get_type("syndrome")
+
+    def color_syndrome(self, n: int, d: int) -> ExtType:
+        """Return the syndrome type for a [[n, 1, d]] color code block."""
+        return self.color_syndrome_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
 
 
 _COLOR_TYPES = ColorTypesExtension()
@@ -70,13 +79,30 @@ class ColorOpsExtension:
         return self._block_op(self.free_def, n, d, outputs=0)
 
     @functools.cached_property
-    def qec_cycle_def(self) -> OpDef:
-        """Return the generic definition of a QEC cycle."""
-        return self().get_op("qec_cycle")
+    def measure_syndrome_def(self) -> OpDef:
+        """Return the generic definition of syndrome measurement."""
+        return self().get_op("measure_syndrome")
 
-    def qec_cycle(self, n: int, d: int) -> ExtOp:
-        """Perform a QEC cycle on a block."""
-        return self._block_op(self.qec_cycle_def, n, d)
+    def measure_syndrome(self, n: int, d: int) -> ExtOp:
+        """Return the block and its measured syndrome."""
+        block = _COLOR_TYPES.color_block(n, d)
+        return self.measure_syndrome_def.instantiate(
+            [BoundedNatArg(n), BoundedNatArg(d)],
+            FunctionType([block], [block, _COLOR_TYPES.color_syndrome(n, d)]),
+        )
+
+    @functools.cached_property
+    def decode_syndrome_def(self) -> OpDef:
+        """Return the generic definition of syndrome decoding and correction."""
+        return self().get_op("decode_syndrome")
+
+    def decode_syndrome(self, n: int, d: int) -> ExtOp:
+        """Decode the syndrome and apply the correction to the block."""
+        block = _COLOR_TYPES.color_block(n, d)
+        return self.decode_syndrome_def.instantiate(
+            [BoundedNatArg(n), BoundedNatArg(d)],
+            FunctionType([block, _COLOR_TYPES.color_syndrome(n, d)], [block]),
+        )
 
     @functools.cached_property
     def x_def(self) -> OpDef:

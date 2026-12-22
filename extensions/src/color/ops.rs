@@ -10,7 +10,7 @@ use hugr::{
 
 use tket::extension::rotation::rotation_type;
 
-use super::types::block_type;
+use super::types::{block_type, syndrome_type};
 use crate::std::types::logical_measurement_type;
 
 /// The extension identifier.
@@ -22,10 +22,10 @@ pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
     Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
         let nat = TypeParam::max_nat_kind();
-        let block = block_type(
-            TypeArg::new_var_use(0, nat.clone()),
-            TypeArg::new_var_use(1, nat.clone()),
-        );
+        let n = TypeArg::new_var_use(0, nat.clone());
+        let d = TypeArg::new_var_use(1, nat.clone());
+        let block = block_type(n.clone(), d.clone());
+        let syndrome = syndrome_type(n, d);
         let one_block = FuncValueType::new_endo(vec![block.clone()]);
         let two_blocks = FuncValueType::new_endo(vec![block.clone(), block.clone()]);
         let inject = FuncValueType::new(vec![block.clone(), block.clone()], vec![block.clone()]);
@@ -41,9 +41,14 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
                 FuncValueType::new(vec![block.clone()], vec![]),
             ),
             (
-                "qec_cycle",
-                "Perform a QEC cycle on a block.",
-                one_block.clone(),
+                "measure_syndrome",
+                "Measure the syndrome of a block without consuming it.",
+                FuncValueType::new(vec![block.clone()], vec![block.clone(), syndrome.clone()]),
+            ),
+            (
+                "decode_syndrome",
+                "Decode the syndrome and apply the correction to the block.",
+                FuncValueType::new(vec![block.clone(), syndrome], vec![block.clone()]),
             ),
             ("x", "Apply a logical X gate.", one_block.clone()),
             ("y", "Apply a logical Y gate.", one_block.clone()),
@@ -116,7 +121,7 @@ mod tests {
     fn test_color_ops_extension() {
         assert_eq!(EXTENSION.name() as &str, "guppyft.color.ops");
         assert_eq!(EXTENSION.types().count(), 0);
-        assert_eq!(EXTENSION.operations().count(), 16);
+        assert_eq!(EXTENSION.operations().count(), 17);
     }
 
     #[test]
@@ -127,7 +132,9 @@ mod tests {
             let expected = match name.as_str() {
                 "prep_zero" | "prep_tplus" => Signature::new(vec![], [block()]),
                 "free" => Signature::new([block()], vec![]),
-                "x" | "y" | "z" | "h" | "s" | "sdg" | "qec_cycle" => Signature::new_endo([block()]),
+                "measure_syndrome" => Signature::new([block()], [block(), syndrome_type(19, 5)]),
+                "decode_syndrome" => Signature::new([block(), syndrome_type(19, 5)], [block()]),
+                "x" | "y" | "z" | "h" | "s" | "sdg" => Signature::new_endo([block()]),
                 "rz" => Signature::new([block(), rotation_type()], [block()]),
                 "cx" | "cz" => Signature::new_endo([block(), block()]),
                 "inject_t" | "inject_tdg" => Signature::new([block(), block()], [block()]),
@@ -181,6 +188,29 @@ mod tests {
             assert_eq!(op.unqualified_id(), name);
             assert_eq!(op.args(), &[TypeArg::from(19), TypeArg::from(5)]);
             assert!(ops.next().is_none(), "Extra operation in {name}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_mismatched_syndrome_parameters() -> Result<(), Box<dyn Error>> {
+        for (n, d) in [(17, 5), (19, 3)] {
+            let mut module = ModuleBuilder::new();
+            let block = block_type(19, 5);
+            let mut function = module.define_function(
+                "main",
+                Signature::new([block.clone(), syndrome_type(n, d)], [block]),
+            )?;
+            let op =
+                EXTENSION.instantiate_extension_op("decode_syndrome", [19.into(), 5.into()])?;
+            let [out] = function
+                .add_dataflow_op(op, function.input_wires())?
+                .outputs_arr();
+            function.finish_with_outputs([out])?;
+            assert!(matches!(
+                module.finish_hugr(),
+                Err(ValidationError::IncompatiblePorts { .. })
+            ));
         }
         Ok(())
     }

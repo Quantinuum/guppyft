@@ -20,6 +20,25 @@
         "b": "Explicit",
         "bound": "A"
       }
+    },
+    "syndrome": {
+      "extension": "guppyft.color.types",
+      "name": "syndrome",
+      "params": [
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        },
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        }
+      ],
+      "description": "Syndrome of a [[n, 1, d]] color code block.",
+      "bound": {
+        "b": "Explicit",
+        "bound": "C"
+      }
     }
   },
   "operations": {}

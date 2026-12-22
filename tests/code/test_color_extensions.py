@@ -11,12 +11,14 @@ from guppyft.extensions import color_ops, color_types, std_types
 
 def test_exported_extensions() -> None:
     types = color_types()
-    assert set(types.types) == {"block"}
+    assert set(types.types) == {"block", "syndrome"}
     assert not types.operations
     assert color_types.color_block_def == types.get_type("block")
     assert color_types.color_block(19, 5).type_def == color_types.color_block_def
+    assert color_types.color_syndrome_def == types.get_type("syndrome")
+    assert color_types.color_syndrome(19, 5).type_def == color_types.color_syndrome_def
     ops = color_ops()
-    assert len(ops.operations) == 16
+    assert len(ops.operations) == 17
     assert not ops.types
 
 
@@ -56,7 +58,15 @@ def test_color_logical_circuit(n: int, d: int) -> None:
     assert cx.args == args
     control, target = dfg.add_op(cx, control, target)
     control, target = dfg.add_op(color_ops.cz(n, d), control, target)
-    target = dfg.add_op(color_ops.qec_cycle(n, d), target)
+    measure_syn = color_ops.measure_syndrome(n, d)
+    decode_syn = color_ops.decode_syndrome(n, d)
+    syn_type = color_types.color_syndrome(n, d)
+    assert syn_type.args == args
+    assert syn_type.type_bound() == TypeBound.Copyable
+    assert measure_syn.outer_signature() == FunctionType([block], [block, syn_type])
+    assert decode_syn.outer_signature() == FunctionType([block, syn_type], [block])
+    target, syndrome = dfg.add_op(measure_syn, target)
+    target = dfg.add_op(decode_syn, target, syndrome)
     for inject in (color_ops.inject_t, color_ops.inject_tdg):
         magic = dfg.add_op(color_ops.prep_tplus(n, d))
         op = inject(n, d)
@@ -68,6 +78,14 @@ def test_color_logical_circuit(n: int, d: int) -> None:
         [block], [std_types.logical_measurement(1)]
     )
     dfg.set_outputs(dfg.add_op(measure, target))
+    validate(dfg.hugr.to_bytes())
+
+
+def test_copy_and_discard_syndrome() -> None:
+    syndrome = color_types.color_syndrome(19, 5)
+    dfg = Dfg(syndrome, syndrome)
+    first, _ = dfg.inputs()
+    dfg.set_outputs(first, first)
     validate(dfg.hugr.to_bytes())
 
 

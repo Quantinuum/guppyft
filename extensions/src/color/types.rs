@@ -1,4 +1,4 @@
-//! Logical block type for color codes.
+//! Logical block and syndrome types for color codes.
 
 use std::sync::{Arc, LazyLock};
 
@@ -14,6 +14,21 @@ pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.color.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 /// Type name for a logical color code block.
 pub const BLOCK_TYPENAME: TypeName = TypeName::new_inline("block");
+/// Type name for a color code syndrome.
+pub const SYNDROME_TYPENAME: TypeName = TypeName::new_inline("syndrome");
+
+/// Opaque syndrome data for a color code block with parameters [[n, 1, d]].
+pub fn syndrome_type(n: impl Into<TypeArg>, d: impl Into<TypeArg>) -> Type {
+    CustomType::new(
+        SYNDROME_TYPENAME,
+        [n.into(), d.into()],
+        EXTENSION_ID,
+        VERSION,
+        TypeBound::Copyable,
+        &Arc::downgrade(&EXTENSION),
+    )
+    .into()
+}
 
 /// Type of a block encoding one logical qubit in `n` physical qubits with a distance `d`.
 pub fn block_type(n: impl Into<TypeArg>, d: impl Into<TypeArg>) -> Type {
@@ -40,6 +55,15 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
                 extension_ref,
             )
             .unwrap();
+        extension
+            .add_type(
+                SYNDROME_TYPENAME,
+                vec![TypeParam::max_nat_kind(); 2],
+                "Syndrome of a [[n, 1, d]] color code block.".to_owned(),
+                TypeBound::Copyable.into(),
+                extension_ref,
+            )
+            .unwrap();
     })
 });
 
@@ -50,7 +74,8 @@ mod tests {
     #[test]
     fn test_color_types_extension() {
         assert_eq!(EXTENSION.name() as &str, "guppyft.color.types");
-        assert_eq!(EXTENSION.types().count(), 1);
+        assert_eq!(EXTENSION.types().count(), 2);
         assert_eq!(EXTENSION.operations().count(), 0);
+        assert!(syndrome_type(19, 5).copyable());
     }
 }
