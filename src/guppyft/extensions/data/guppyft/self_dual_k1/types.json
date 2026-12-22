@@ -1,9 +1,9 @@
 {
   "version": "0.1.0",
-  "name": "guppyft.color.types",
+  "name": "guppyft.self_dual_k1.types",
   "types": {
     "block": {
-      "extension": "guppyft.color.types",
+      "extension": "guppyft.self_dual_k1.types",
       "name": "block",
       "params": [
         {
@@ -15,14 +15,14 @@
           "bound": null
         }
       ],
-      "description": "A [[n, 1, d]] color code block with n physical qubits and distance d.",
+      "description": "A [[n, 1, d]] self-dual CSS code block with n physical qubits and distance d.",
       "bound": {
         "b": "Explicit",
         "bound": "A"
       }
     },
     "syndrome": {
-      "extension": "guppyft.color.types",
+      "extension": "guppyft.self_dual_k1.types",
       "name": "syndrome",
       "params": [
         {
@@ -34,7 +34,7 @@
           "bound": null
         }
       ],
-      "description": "Syndrome of a [[n, 1, d]] color code block.",
+      "description": "Syndrome of a [[n, 1, d]] self-dual CSS code block.",
       "bound": {
         "b": "Explicit",
         "bound": "C"

@@ -1,4 +1,4 @@
-//! Logical operations on color code blocks.
+//! Logical operations on [[n, 1, d]] self-dual CSS code blocks.
 
 use std::sync::{Arc, LazyLock};
 
@@ -14,11 +14,11 @@ use super::types::{block_type, syndrome_type};
 use crate::std::types::logical_measurement_type;
 
 /// The extension identifier.
-pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.color.ops");
+pub const EXTENSION_ID: ExtensionId = ExtensionId::new_static_unchecked("guppyft.self_dual_k1.ops");
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 
-/// Extension for logical color code operations, parametrized by `n` and `d`.
+/// Extension for logical self-dual CSS code operations, parametrized by `n` and `d`.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
     Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
         let nat = TypeParam::max_nat_kind();
@@ -118,8 +118,8 @@ mod tests {
     use tket::extension::rotation::ROTATION_EXTENSION;
 
     #[test]
-    fn test_color_ops_extension() {
-        assert_eq!(EXTENSION.name() as &str, "guppyft.color.ops");
+    fn test_self_dual_k1_ops_extension() {
+        assert_eq!(EXTENSION.name() as &str, "guppyft.self_dual_k1.ops");
         assert_eq!(EXTENSION.types().count(), 0);
         assert_eq!(EXTENSION.operations().count(), 17);
     }
@@ -139,7 +139,7 @@ mod tests {
                 "cx" | "cz" => Signature::new_endo([block(), block()]),
                 "inject_t" | "inject_tdg" => Signature::new([block(), block()], [block()]),
                 "measure_z" => Signature::new([block()], [logical_measurement_type(1)]),
-                _ => panic!("Unexpected color operation {name}"),
+                _ => panic!("Unexpected SelfDualK1 operation {name}"),
             };
             let op = EXTENSION.instantiate_extension_op(name, [19.into(), 5.into()])?;
             assert_eq!(op.signature().as_ref(), &expected, "{name}");
@@ -160,7 +160,7 @@ mod tests {
         )?;
         let mut registry = std_reg();
         registry.extend([
-            crate::color::types::EXTENSION.clone(),
+            crate::self_dual_k1::types::EXTENSION.clone(),
             EXTENSION.clone(),
             crate::std::types::EXTENSION.clone(),
             ROTATION_EXTENSION.clone(),

@@ -1,4 +1,4 @@
-"""Logical HUGR extensions for [[n, 1, d]] color codes."""
+"""Logical HUGR extensions for [[n, 1, d]] self-dual CSS codes."""
 
 import functools
 
@@ -11,50 +11,52 @@ from ._util import load_extension, load_extension_json
 from .std import StdTypesExtension
 
 
-class ColorTypesExtension:
-    """Extension providing color code block and syndrome types."""
+class SelfDualK1TypesExtension:
+    """Extension providing self-dual CSS code block and syndrome types."""
 
     def __call__(self) -> Extension:
-        """Return the color code types extension."""
-        return load_extension("guppyft.color.types")
+        """Return the self-dual CSS code types extension."""
+        return load_extension("guppyft.self_dual_k1.types")
 
     @functools.cached_property
-    def color_block_def(self) -> TypeDef:
-        """Return the generic color code block type definition."""
+    def block_def(self) -> TypeDef:
+        """Return the generic self-dual CSS code block type definition."""
         return self().get_type("block")
 
-    def color_block(self, n: int, d: int) -> ExtType:
+    def block(self, n: int, d: int) -> ExtType:
         """Return a block encoding one logical qubit in `n` qubits with distance `d`."""
-        return self.color_block_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
+        return self.block_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
 
     @functools.cached_property
-    def color_syndrome_def(self) -> TypeDef:
-        """Return the generic color code syndrome type definition."""
+    def syndrome_def(self) -> TypeDef:
+        """Return the generic self-dual CSS code syndrome type definition."""
         return self().get_type("syndrome")
 
-    def color_syndrome(self, n: int, d: int) -> ExtType:
-        """Return the syndrome type for a [[n, 1, d]] color code block."""
-        return self.color_syndrome_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
+    def syndrome(self, n: int, d: int) -> ExtType:
+        """Return the syndrome type for a [[n, 1, d]] self-dual CSS code block."""
+        return self.syndrome_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
 
 
-_COLOR_TYPES = ColorTypesExtension()
+_SELF_DUAL_K1_TYPES = SelfDualK1TypesExtension()
 _STD_TYPES = StdTypesExtension()
 
 
-class ColorOpsExtension:
+class SelfDualK1OpsExtension:
     """Logical operations parametrized by physical qubit count `n` and distance `d`."""
 
     def __call__(self) -> Extension:
-        """Return the color code operations extension."""
+        """Return the self-dual CSS code operations extension."""
         registry = ExtensionRegistry.from_extensions(
-            [_COLOR_TYPES(), _STD_TYPES(), rotation()]
+            [_SELF_DUAL_K1_TYPES(), _STD_TYPES(), rotation()]
         )
-        return Extension.from_json(load_extension_json("guppyft.color.ops"), registry)
+        return Extension.from_json(
+            load_extension_json("guppyft.self_dual_k1.ops"), registry
+        )
 
     def _block_op(
         self, definition: OpDef, n: int, d: int, *, inputs: int = 1, outputs: int = 1
     ) -> ExtOp:
-        block = _COLOR_TYPES.color_block(n, d)
+        block = _SELF_DUAL_K1_TYPES.block(n, d)
         return definition.instantiate(
             [BoundedNatArg(n), BoundedNatArg(d)],
             FunctionType([block] * inputs, [block] * outputs),
@@ -85,10 +87,10 @@ class ColorOpsExtension:
 
     def measure_syndrome(self, n: int, d: int) -> ExtOp:
         """Return the block and its measured syndrome."""
-        block = _COLOR_TYPES.color_block(n, d)
+        block = _SELF_DUAL_K1_TYPES.block(n, d)
         return self.measure_syndrome_def.instantiate(
             [BoundedNatArg(n), BoundedNatArg(d)],
-            FunctionType([block], [block, _COLOR_TYPES.color_syndrome(n, d)]),
+            FunctionType([block], [block, _SELF_DUAL_K1_TYPES.syndrome(n, d)]),
         )
 
     @functools.cached_property
@@ -98,10 +100,10 @@ class ColorOpsExtension:
 
     def decode_syndrome(self, n: int, d: int) -> ExtOp:
         """Decode the syndrome and apply the correction to the block."""
-        block = _COLOR_TYPES.color_block(n, d)
+        block = _SELF_DUAL_K1_TYPES.block(n, d)
         return self.decode_syndrome_def.instantiate(
             [BoundedNatArg(n), BoundedNatArg(d)],
-            FunctionType([block, _COLOR_TYPES.color_syndrome(n, d)], [block]),
+            FunctionType([block, _SELF_DUAL_K1_TYPES.syndrome(n, d)], [block]),
         )
 
     @functools.cached_property
@@ -165,7 +167,7 @@ class ColorOpsExtension:
 
     def rz(self, n: int, d: int) -> ExtOp:
         """Apply a logical Z rotation."""
-        block = _COLOR_TYPES.color_block(n, d)
+        block = _SELF_DUAL_K1_TYPES.block(n, d)
         return self.rz_def.instantiate(
             [BoundedNatArg(n), BoundedNatArg(d)],
             FunctionType([block, rotation.rotation], [block]),
@@ -223,7 +225,7 @@ class ColorOpsExtension:
 
     def measure_z(self, n: int, d: int) -> ExtOp:
         """Consume a block and measure its logical qubit in the Z basis."""
-        block = _COLOR_TYPES.color_block(n, d)
+        block = _SELF_DUAL_K1_TYPES.block(n, d)
         return self.measure_z_def.instantiate(
             [BoundedNatArg(n), BoundedNatArg(d)],
             FunctionType([block], [_STD_TYPES.logical_measurement(1)]),

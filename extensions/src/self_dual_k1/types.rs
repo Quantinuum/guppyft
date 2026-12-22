@@ -1,4 +1,4 @@
-//! Logical block and syndrome types for color codes.
+//! Logical block and syndrome types for [[n, 1, d]] self-dual CSS codes.
 
 use std::sync::{Arc, LazyLock};
 
@@ -9,15 +9,16 @@ use hugr::{
 };
 
 /// The extension identifier.
-pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.color.types");
+pub const EXTENSION_ID: ExtensionId =
+    ExtensionId::new_static_unchecked("guppyft.self_dual_k1.types");
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
-/// Type name for a logical color code block.
+/// Type name for a logical self-dual CSS code block.
 pub const BLOCK_TYPENAME: TypeName = TypeName::new_inline("block");
-/// Type name for a color code syndrome.
+/// Type name for a self-dual CSS code syndrome.
 pub const SYNDROME_TYPENAME: TypeName = TypeName::new_inline("syndrome");
 
-/// Opaque syndrome data for a color code block with parameters [[n, 1, d]].
+/// Opaque syndrome data for a self-dual CSS code block with parameters [[n, 1, d]].
 pub fn syndrome_type(n: impl Into<TypeArg>, d: impl Into<TypeArg>) -> Type {
     CustomType::new(
         SYNDROME_TYPENAME,
@@ -43,14 +44,15 @@ pub fn block_type(n: impl Into<TypeArg>, d: impl Into<TypeArg>) -> Type {
     .into()
 }
 
-/// Extension for logical color code types.
+/// Extension for logical self-dual CSS code types.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
     Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
         extension
             .add_type(
                 BLOCK_TYPENAME,
                 vec![TypeParam::max_nat_kind(); 2],
-                "A [[n, 1, d]] color code block with n physical qubits and distance d.".to_owned(),
+                "A [[n, 1, d]] self-dual CSS code block with n physical qubits and distance d."
+                    .to_owned(),
                 TypeBound::Linear.into(),
                 extension_ref,
             )
@@ -59,7 +61,7 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             .add_type(
                 SYNDROME_TYPENAME,
                 vec![TypeParam::max_nat_kind(); 2],
-                "Syndrome of a [[n, 1, d]] color code block.".to_owned(),
+                "Syndrome of a [[n, 1, d]] self-dual CSS code block.".to_owned(),
                 TypeBound::Copyable.into(),
                 extension_ref,
             )
@@ -72,8 +74,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_color_types_extension() {
-        assert_eq!(EXTENSION.name() as &str, "guppyft.color.types");
+    fn test_self_dual_k1_types_extension() {
+        assert_eq!(EXTENSION.name() as &str, "guppyft.self_dual_k1.types");
         assert_eq!(EXTENSION.types().count(), 2);
         assert_eq!(EXTENSION.operations().count(), 0);
         assert!(syndrome_type(19, 5).copyable());
