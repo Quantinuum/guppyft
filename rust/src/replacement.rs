@@ -48,7 +48,7 @@ pub struct ReplacementCompiler {
     op_replacements: BTreeMap<(String, String), (String, String, Vec<TypeArg>)>,
     compound_op_replacements: BTreeMap<(String, String), Hugr>,
     ty_replacements: BTreeMap<(String, String), (String, String)>,
-    explicit_ty_replacements: Option<HashMap<CustomType, Type>>,
+    explicit_ty_replacements: HashMap<CustomType, Type>,
     additional_extensions: Option<ExtensionRegistry>,
     adapt_rotation_inputs: bool,
 }
@@ -89,6 +89,7 @@ impl ReplacementCompiler {
         op_replacements: BTreeMap<(String, String), (String, String, Vec<TypeArg>)>,
         compound_op_replacements: BTreeMap<(String, String), Hugr>,
         ty_replacements: BTreeMap<(String, String), (String, String)>,
+        explicit_ty_replacements: HashMap<CustomType, Type>,
         additional_extensions: Option<ExtensionRegistry>,
         adapt_rotation_inputs: bool,
     ) -> Self {
@@ -96,19 +97,10 @@ impl ReplacementCompiler {
             op_replacements,
             compound_op_replacements,
             ty_replacements,
-            explicit_ty_replacements: None,
+            explicit_ty_replacements,
             additional_extensions,
             adapt_rotation_inputs,
         }
-    }
-
-    /// Add concrete type replacements alongside the name-based replacements.
-    pub fn with_explicit_ty_replacements(
-        mut self,
-        replacements: HashMap<CustomType, Type>,
-    ) -> Self {
-        self.explicit_ty_replacements = Some(replacements);
-        self
     }
 
     #[allow(unused)]
@@ -140,14 +132,13 @@ impl ReplacementCompiler {
             });
         }
 
-        let type_map = self.explicit_ty_replacements.unwrap_or_default();
         for ((src_ext_name, src_ty), (tgt_ext_name, tgt_ty)) in self.ty_replacements {
             let Some(src) = get_type_from_registry(registry, &src_ext_name, &src_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("src", e))?
             else {
                 continue;
             };
-            let explicit = type_map.get(&src);
+            let explicit = self.explicit_ty_replacements.get(&src);
             let Some(tgt) = get_type_from_registry(registry, &tgt_ext_name, &tgt_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("tgt", e))?
             else {
@@ -165,7 +156,7 @@ impl ReplacementCompiler {
                 replacer.set_replace_type(src, tgt);
             }
         }
-        for (src, tgt) in type_map {
+        for (src, tgt) in self.explicit_ty_replacements {
             replacer.set_replace_type_with_options(src, tgt, ReplacementOptions::default());
         }
 

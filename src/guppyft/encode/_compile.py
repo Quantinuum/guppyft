@@ -12,7 +12,7 @@ from guppyft._bindings import _run_replacement_compiler
 from guppyft._util import extension_registry_to_json
 from guppyft.encode._util import to_rs_hugr
 
-from ._ty_replacement import TyReplacement, encode_ty_replacements
+from ._ty_replacement import ExplicitTyReplacement, encode_ty_replacements
 
 
 class UncompilableError(Exception):
@@ -71,7 +71,9 @@ class ReplacementCompiler(LogicalCompiler):
     """Expect Guppy `angle` tuples for top-level HUGR rotation inputs in compound
     replacements. Call sites insert `to_halfturns` and wrap the resulting floats in
     tuples. Other input and output types are unchanged."""
-    explicit_ty_replacements: Sequence[TyReplacement] = field(default=(), kw_only=True)
+    explicit_ty_replacements: Sequence[ExplicitTyReplacement] = field(
+        default=(), kw_only=True
+    )
     """Concrete type replacements. A conflicting `ty_replacements` entry is an error."""
 
     def __post_init__(self) -> None:

@@ -10,25 +10,29 @@ from guppylang.std.quantum import h, measure, qubit, rz
 from hugr import Hugr, tys
 from hugr.build import Module
 from hugr.ops import FuncDefn
+from hugr.package import Package
 from hugr.std import _std_extensions
 from tket.extensions import measurement
 
-from guppyft.encode import ReplacementCompiler, TyReplacement
+from guppyft.encode import ExplicitTyReplacement, ReplacementCompiler
 from guppyft.extensions import self_dual_k1_types
 
 
-def test_explicit_ty_replacement() -> None:
+def _identity(inputs: list[tys.Type]) -> Package:
     module = Module()
-    inputs = [tys.Qubit, measurement.measurement_t]
     identity = module.define_function("identity", inputs, inputs)
     identity.set_outputs(*identity.inputs())
     module.hugr.entrypoint = identity.parent_node
-    pkg = module.hugr.to_package()
+    return module.hugr.to_package()
+
+
+def test_explicit_ty_replacement() -> None:
+    pkg = _identity([tys.Qubit, measurement.measurement_t])
     block = self_dual_k1_types.block(19, 5)
     readout = tys.Tuple(measurement.measurement_t, tys.Bool)
     replacements = (
-        TyReplacement(tys.Qubit, block),
-        TyReplacement(measurement.measurement_t, readout),
+        ExplicitTyReplacement(tys.Qubit, block),
+        ExplicitTyReplacement(measurement.measurement_t, readout),
     )
 
     compiler = ReplacementCompiler(
@@ -39,21 +43,61 @@ def test_explicit_ty_replacement() -> None:
     assert isinstance(entrypoint, FuncDefn)
     assert entrypoint.inputs == entrypoint.outputs == [block, readout]
 
+
+@pytest.mark.parametrize(
+    ("target", "error"),
+    [
+        ("qubit", "Type replacement mismatch"),
+        ("missing", r"Could not resolve.*prelude\.missing"),
+    ],
+)
+def test_named_replacement_conflict(target: str, error: str) -> None:
     compiler = ReplacementCompiler(
         op_replacements={},
-        ty_replacements={("prelude", "qubit"): ("prelude", "qubit")},
-        explicit_ty_replacements=replacements,
+        ty_replacements={("prelude", "qubit"): ("prelude", target)},
+        explicit_ty_replacements=[ExplicitTyReplacement(tys.Qubit, tys.Bool)],
+    )
+    with pytest.raises(ValueError, match=error):
+        compiler.compile(_identity([tys.Qubit]))
+
+
+def test_conflicting_explicit_replacements() -> None:
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        explicit_ty_replacements=[
+            ExplicitTyReplacement(tys.Qubit, tys.Bool),
+            ExplicitTyReplacement(tys.Qubit, measurement.measurement_t),
+        ],
     )
     with pytest.raises(ValueError, match="Type replacement mismatch"):
-        compiler.compile(pkg)
+        compiler.compile(_identity([tys.Qubit]))
 
+
+def test_explicit_replacement_matches_type_arguments() -> None:
+    source = self_dual_k1_types.block(19, 5)
+    other = self_dual_k1_types.block(7, 3)
     compiler = ReplacementCompiler(
         op_replacements={},
-        ty_replacements={("prelude", "qubit"): ("prelude", "missing")},
-        explicit_ty_replacements=replacements,
+        explicit_ty_replacements=[ExplicitTyReplacement(source, tys.Qubit)],
     )
-    with pytest.raises(ValueError, match=r"Could not resolve.*prelude\.missing"):
-        compiler.compile(pkg)
+    [compiled] = compiler.compile(_identity([source, other])).modules
+    entrypoint = compiled.entrypoint_op()
+    assert isinstance(entrypoint, FuncDefn)
+    assert entrypoint.inputs == entrypoint.outputs == [tys.Qubit, other]
+
+
+def test_named_replacement_recurses_into_explicit_replacement() -> None:
+    measurement_ty = measurement.measurement_t
+    readout = tys.Tuple(measurement_ty, tys.Bool)
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        ty_replacements={("prelude", "qubit"): ("tket.measurement", "Measurement")},
+        explicit_ty_replacements=[ExplicitTyReplacement(measurement_ty, readout)],
+    )
+    [compiled] = compiler.compile(_identity([tys.Qubit, measurement_ty])).modules
+    entrypoint = compiled.entrypoint_op()
+    assert isinstance(entrypoint, FuncDefn)
+    assert entrypoint.inputs == entrypoint.outputs == [readout, readout]
 
 
 def _wrap_func(func: GuppyFunctionDefinition[[qubit], None]) -> Hugr[Any]:

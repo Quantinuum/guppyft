@@ -113,10 +113,10 @@ mod _bindings {
             op_replacements,
             compound_op_replacements,
             ty_replacements,
+            type_map,
             extensions,
             adapt_rotation_inputs,
-        )
-        .with_explicit_ty_replacements(type_map);
+        );
         compiler.run(hugr).map_err(|e| {
             PyValueError::new_err(format!("Error running replacement compiler: {e}"))
         })?;
