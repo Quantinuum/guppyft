@@ -47,6 +47,14 @@ def test_explicit_ty_replacement() -> None:
     with pytest.raises(ValueError, match="Type replacement mismatch"):
         compiler.compile(pkg)
 
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        ty_replacements={("prelude", "qubit"): ("prelude", "missing")},
+        explicit_ty_replacements=replacements,
+    )
+    with pytest.raises(ValueError, match=r"Could not resolve.*prelude\.missing"):
+        compiler.compile(pkg)
+
 
 def _wrap_func(func: GuppyFunctionDefinition[[qubit], None]) -> Hugr[Any]:
     """Wrap the given function via a proxy."""

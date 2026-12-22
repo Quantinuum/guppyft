@@ -147,14 +147,19 @@ impl ReplacementCompiler {
             else {
                 continue;
             };
+            let explicit = type_map.get(&src);
             let Some(tgt) = get_type_from_registry(registry, &tgt_ext_name, &tgt_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("tgt", e))?
             else {
+                ensure!(
+                    explicit.is_none(),
+                    "Could not resolve named target '{tgt_ext_name}.{tgt_ty}' to check against the explicit replacement for {src}",
+                );
                 continue;
             };
 
             let tgt = tgt.into();
-            if let Some(explicit) = type_map.get(&src) {
+            if let Some(explicit) = explicit {
                 check_ty_replacement(&src, explicit, &tgt)?;
             } else {
                 replacer.set_replace_type(src, tgt);
