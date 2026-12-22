@@ -14,7 +14,7 @@ from hugr.std import _std_extensions
 from tket.extensions import measurement
 
 from guppyft.encode import ReplacementCompiler, TyReplacement
-from guppyft.extensions import color_types
+from guppyft.extensions import self_dual_k1_types
 
 
 def test_explicit_ty_replacement() -> None:
@@ -24,7 +24,7 @@ def test_explicit_ty_replacement() -> None:
     identity.set_outputs(*identity.inputs())
     module.hugr.entrypoint = identity.parent_node
     pkg = module.hugr.to_package()
-    block = color_types.color_block(19, 5)
+    block = self_dual_k1_types.block(19, 5)
     readout = tys.Tuple(measurement.measurement_t, tys.Bool)
     replacements = (
         TyReplacement(tys.Qubit, block),
