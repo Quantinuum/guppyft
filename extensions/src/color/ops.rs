@@ -27,6 +27,8 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             TypeArg::new_var_use(1, nat.clone()),
         );
         let one_block = FuncValueType::new_endo(vec![block.clone()]);
+        let two_blocks = FuncValueType::new_endo(vec![block.clone(), block.clone()]);
+        let inject = FuncValueType::new(vec![block.clone(), block.clone()], vec![block.clone()]);
         let operations = [
             (
                 "prep_zero",
@@ -37,6 +39,11 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
                 "free",
                 "Free a logical block.",
                 FuncValueType::new(vec![block.clone()], vec![]),
+            ),
+            (
+                "qec_cycle",
+                "Perform a QEC cycle on a block.",
+                one_block.clone(),
             ),
             ("x", "Apply a logical X gate.", one_block.clone()),
             ("y", "Apply a logical Y gate.", one_block.clone()),
@@ -52,7 +59,23 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             (
                 "cx",
                 "Apply a logical CX gate from the first block to the second.",
-                FuncValueType::new_endo(vec![block.clone(), block.clone()]),
+                two_blocks.clone(),
+            ),
+            ("cz", "Apply a logical CZ gate.", two_blocks),
+            (
+                "prep_tplus",
+                "Prepare a block in the logical T|+> state.",
+                FuncValueType::new(vec![], vec![block.clone()]),
+            ),
+            (
+                "inject_t",
+                "Apply T to the first block, consuming the second block in the T|+> state.",
+                inject.clone(),
+            ),
+            (
+                "inject_tdg",
+                "Apply T dagger to the first block, consuming the second block in the T|+> state.",
+                inject,
             ),
             (
                 "measure_z",
@@ -93,7 +116,7 @@ mod tests {
     fn test_color_ops_extension() {
         assert_eq!(EXTENSION.name() as &str, "guppyft.color.ops");
         assert_eq!(EXTENSION.types().count(), 0);
-        assert_eq!(EXTENSION.operations().count(), 11);
+        assert_eq!(EXTENSION.operations().count(), 16);
     }
 
     #[test]
@@ -102,11 +125,12 @@ mod tests {
         let mut module = ModuleBuilder::new();
         for (name, _) in EXTENSION.operations() {
             let expected = match name.as_str() {
-                "prep_zero" => Signature::new(vec![], [block()]),
+                "prep_zero" | "prep_tplus" => Signature::new(vec![], [block()]),
                 "free" => Signature::new([block()], vec![]),
-                "x" | "y" | "z" | "h" | "s" | "sdg" => Signature::new_endo([block()]),
+                "x" | "y" | "z" | "h" | "s" | "sdg" | "qec_cycle" => Signature::new_endo([block()]),
                 "rz" => Signature::new([block(), rotation_type()], [block()]),
-                "cx" => Signature::new_endo([block(), block()]),
+                "cx" | "cz" => Signature::new_endo([block(), block()]),
+                "inject_t" | "inject_tdg" => Signature::new([block(), block()], [block()]),
                 "measure_z" => Signature::new([block()], [logical_measurement_type(1)]),
                 _ => panic!("Unexpected color operation {name}"),
             };

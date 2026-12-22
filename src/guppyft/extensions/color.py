@@ -70,6 +70,15 @@ class ColorOpsExtension:
         return self._block_op(self.free_def, n, d, outputs=0)
 
     @functools.cached_property
+    def qec_cycle_def(self) -> OpDef:
+        """Return the generic definition of a QEC cycle."""
+        return self().get_op("qec_cycle")
+
+    def qec_cycle(self, n: int, d: int) -> ExtOp:
+        """Perform a QEC cycle on a block."""
+        return self._block_op(self.qec_cycle_def, n, d)
+
+    @functools.cached_property
     def x_def(self) -> OpDef:
         """Return the generic operation definition for applying a logical X gate."""
         return self().get_op("x")
@@ -144,6 +153,42 @@ class ColorOpsExtension:
     def cx(self, n: int, d: int) -> ExtOp:
         """Apply a logical CX gate from the first block to the second."""
         return self._block_op(self.cx_def, n, d, inputs=2, outputs=2)
+
+    @functools.cached_property
+    def cz_def(self) -> OpDef:
+        """Return the generic definition of the logical CZ gate."""
+        return self().get_op("cz")
+
+    def cz(self, n: int, d: int) -> ExtOp:
+        """Apply a logical CZ gate."""
+        return self._block_op(self.cz_def, n, d, inputs=2, outputs=2)
+
+    @functools.cached_property
+    def prep_tplus_def(self) -> OpDef:
+        """Return the generic definition of logical T|+> preparation."""
+        return self().get_op("prep_tplus")
+
+    def prep_tplus(self, n: int, d: int) -> ExtOp:
+        """Prepare a block in the logical T|+> state."""
+        return self._block_op(self.prep_tplus_def, n, d, inputs=0)
+
+    @functools.cached_property
+    def inject_t_def(self) -> OpDef:
+        """Return the generic definition of logical T injection."""
+        return self().get_op("inject_t")
+
+    def inject_t(self, n: int, d: int) -> ExtOp:
+        """Apply T to the first block, consuming the second block in the T|+> state."""
+        return self._block_op(self.inject_t_def, n, d, inputs=2)
+
+    @functools.cached_property
+    def inject_tdg_def(self) -> OpDef:
+        """Return the generic definition of logical T dagger injection."""
+        return self().get_op("inject_tdg")
+
+    def inject_tdg(self, n: int, d: int) -> ExtOp:
+        """Apply T dagger to the first block, consuming the second T|+> block."""
+        return self._block_op(self.inject_tdg_def, n, d, inputs=2)
 
     @functools.cached_property
     def measure_z_def(self) -> OpDef:

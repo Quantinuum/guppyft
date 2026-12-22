@@ -16,7 +16,7 @@ def test_exported_extensions() -> None:
     assert color_types.color_block_def == types.get_type("block")
     assert color_types.color_block(19, 5).type_def == color_types.color_block_def
     ops = color_ops()
-    assert len(ops.operations) == 11
+    assert len(ops.operations) == 16
     assert not ops.types
 
 
@@ -55,6 +55,13 @@ def test_color_logical_circuit(n: int, d: int) -> None:
     cx = color_ops.cx(n, d)
     assert cx.args == args
     control, target = dfg.add_op(cx, control, target)
+    control, target = dfg.add_op(color_ops.cz(n, d), control, target)
+    target = dfg.add_op(color_ops.qec_cycle(n, d), target)
+    for inject in (color_ops.inject_t, color_ops.inject_tdg):
+        magic = dfg.add_op(color_ops.prep_tplus(n, d))
+        op = inject(n, d)
+        assert op.outer_signature() == FunctionType([block, block], [block])
+        target = dfg.add_op(op, target, magic)
     dfg.add_op(color_ops.free(n, d), control)
     measure = color_ops.measure_z(n, d)
     assert measure.outer_signature() == FunctionType(
