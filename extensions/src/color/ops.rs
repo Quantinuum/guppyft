@@ -16,7 +16,7 @@ use crate::std::types::logical_measurement_type;
 /// The extension identifier.
 pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.color.ops");
 /// Extension version.
-pub const VERSION: semver::Version = semver::Version::new(0, 0, 1);
+pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 
 /// Extension for logical color code operations, parametrized by `n` and `d`.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
