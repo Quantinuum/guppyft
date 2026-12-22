@@ -9,6 +9,26 @@ from tket.extensions import rotation
 from guppyft.extensions import color_ops, color_types, std_types
 
 
+def test_exported_extensions() -> None:
+    types = color_types()
+    assert set(types.types) == {"block"}
+    assert not types.operations
+    assert color_types.color_block_def == types.get_type("block")
+    assert color_types.color_block(19, 5).type_def == color_types.color_block_def
+    ops = color_ops()
+    assert len(ops.operations) == 11
+    assert not ops.types
+
+
+@pytest.mark.parametrize("name", sorted(color_ops().operations))
+def test_op_instantiations(name: str) -> None:
+    definition = getattr(color_ops, f"{name}_def")
+    assert definition == color_ops().get_op(name)
+    op = getattr(color_ops, name)(19, 5)
+    assert op.op_def() == definition
+    assert op.args == [BoundedNatArg(19), BoundedNatArg(5)]
+
+
 @pytest.mark.parametrize(("n", "d"), [(7, 3), (19, 5)])
 def test_color_logical_circuit(n: int, d: int) -> None:
     block = color_types.color_block(n, d)

@@ -42,3 +42,15 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             .unwrap();
     })
 });
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_color_types_extension() {
+        assert_eq!(EXTENSION.name() as &str, "guppyft.color.types");
+        assert_eq!(EXTENSION.types().count(), 1);
+        assert_eq!(EXTENSION.operations().count(), 0);
+    }
+}

@@ -72,3 +72,113 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
         }
     })
 });
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use hugr::{
+        HugrView,
+        builder::{Dataflow, DataflowSubContainer, HugrBuilder, ModuleBuilder},
+        envelope::{EnvelopeConfig, EnvelopeFormat, read_envelope, write_envelope},
+        hugr::ValidationError,
+        ops::DataflowOpTrait,
+        package::Package,
+        std_extensions::std_reg,
+        types::Signature,
+    };
+    use std::error::Error;
+    use tket::extension::rotation::ROTATION_EXTENSION;
+
+    #[test]
+    fn test_color_ops_extension() {
+        assert_eq!(EXTENSION.name() as &str, "guppyft.color.ops");
+        assert_eq!(EXTENSION.types().count(), 0);
+        assert_eq!(EXTENSION.operations().count(), 11);
+    }
+
+    #[test]
+    fn test_signatures_and_serialization() -> Result<(), Box<dyn Error>> {
+        let block = || block_type(19, 5);
+        let mut module = ModuleBuilder::new();
+        for (name, _) in EXTENSION.operations() {
+            let expected = match name.as_str() {
+                "prep_zero" => Signature::new(vec![], [block()]),
+                "free" => Signature::new([block()], vec![]),
+                "x" | "y" | "z" | "h" | "s" | "sdg" => Signature::new_endo([block()]),
+                "rz" => Signature::new([block(), rotation_type()], [block()]),
+                "cx" => Signature::new_endo([block(), block()]),
+                "measure_z" => Signature::new([block()], [logical_measurement_type(1)]),
+                _ => panic!("Unexpected color operation {name}"),
+            };
+            let op = EXTENSION.instantiate_extension_op(name, [19.into(), 5.into()])?;
+            assert_eq!(op.signature().as_ref(), &expected, "{name}");
+            let mut function = module.define_function(name.as_str(), expected)?;
+            let outputs = function
+                .add_dataflow_op(op, function.input_wires())?
+                .outputs()
+                .collect::<Vec<_>>();
+            function.finish_with_outputs(outputs)?;
+        }
+
+        let package = Package::new([module.finish_hugr()?]);
+        let mut bytes = Vec::new();
+        write_envelope(
+            &mut bytes,
+            &package,
+            EnvelopeConfig::new(EnvelopeFormat::ModelWithExtensions),
+        )?;
+        let mut registry = std_reg();
+        registry.extend([
+            crate::color::types::EXTENSION.clone(),
+            EXTENSION.clone(),
+            crate::std::types::EXTENSION.clone(),
+            ROTATION_EXTENSION.clone(),
+        ]);
+        let (_, restored) = read_envelope(bytes.as_slice(), &registry)?;
+        let graph = &restored.modules[0];
+        graph.validate()?;
+        for (name, _) in EXTENSION.operations() {
+            let function = graph
+                .nodes()
+                .find(|&node| {
+                    graph
+                        .get_optype(node)
+                        .as_func_defn()
+                        .is_some_and(|f| f.func_name() == name.as_str())
+                })
+                .unwrap_or_else(|| panic!("Missing function {name}"));
+            let mut ops = graph
+                .children(function)
+                .filter_map(|node| graph.get_optype(node).as_extension_op());
+            let op = ops
+                .next()
+                .unwrap_or_else(|| panic!("Missing operation in {name}"));
+            assert_eq!(op.extension_id(), &EXTENSION_ID);
+            assert_eq!(op.unqualified_id(), name);
+            assert_eq!(op.args(), &[TypeArg::from(19), TypeArg::from(5)]);
+            assert!(ops.next().is_none(), "Extra operation in {name}");
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn test_mismatched_block_parameters() -> Result<(), Box<dyn Error>> {
+        for (n, d) in [(17, 5), (19, 3)] {
+            let mut module = ModuleBuilder::new();
+            let mut function = module.define_function(
+                "main",
+                Signature::new([block_type(19, 5)], [block_type(n, d)]),
+            )?;
+            let op = EXTENSION.instantiate_extension_op("x", [n.into(), d.into()])?;
+            let [out] = function
+                .add_dataflow_op(op, function.input_wires())?
+                .outputs_arr();
+            function.finish_with_outputs([out])?;
+            assert!(matches!(
+                module.finish_hugr(),
+                Err(ValidationError::IncompatiblePorts { .. })
+            ));
+        }
+        Ok(())
+    }
+}
