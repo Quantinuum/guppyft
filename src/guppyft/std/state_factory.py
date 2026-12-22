@@ -26,7 +26,6 @@ def _array_any[n: nat](arr: array[bool, n]) -> bool:
 
 
 @guppy.protocol
-@no_type_check
 class Discardable:
     """Something that can be discarded."""
 
@@ -37,7 +36,6 @@ class Discardable:
 
 
 @guppy.struct
-@no_type_check
 class PreBlock[BLOCK_TYPE, N_FLAGS: nat]:
     """Logical block that went through state preparation, but may not have succeeded.
 
