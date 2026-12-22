@@ -97,7 +97,7 @@ def prep_zero_non_ft() -> LogicalBlock[7]:
 
 @guppy
 @no_type_check
-def prep_zero_ft() -> PreBlock[7, 1]:
+def prep_zero_ft() -> PreBlock[LogicalBlock[7], 1]:
     """Attempt fault-tolerant zero preparation state once."""
     q = prep_zero_non_ft()
 
@@ -107,7 +107,7 @@ def prep_zero_ft() -> PreBlock[7, 1]:
         qlib.cx(q.data_qs[i], ancilla)
 
     flag_outcome = qlib.measure(ancilla)
-    return PreBlock[7, 1](q, array(flag_outcome))
+    return PreBlock(q, array(flag_outcome))
 
 
 @guppy.comptime
@@ -246,7 +246,7 @@ def _prep_h_non_ft() -> LogicalBlock[7]:
 
 @guppy.comptime
 @no_type_check
-def _prep_h_ft() -> PreBlock[7, 8]:
+def _prep_h_ft() -> PreBlock[LogicalBlock[7], 8]:
     """Fault-tolerant preparation of an |H> = Ry(pi/4)|0> magic state on
     a Steane block.
 
@@ -265,7 +265,7 @@ def _prep_h_ft() -> PreBlock[7, 8]:
 
 @guppy
 @no_type_check
-def prep_t_state_ft() -> PreBlock[7, 8]:
+def prep_t_state_ft() -> PreBlock[LogicalBlock[7], 8]:
     """Attempt to prepare a T|+> logical state on a Steane block."""
     # Attempt |H> = Ry(pi/4)|0> state preparation
     preblock = _prep_h_ft()

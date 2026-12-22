@@ -288,11 +288,11 @@ class SteaneBuilder:
             # Blocks held by the program or gadgets, excluding factory queues
             data_block_count: int
 
-            zero_state_factory: StateFactory[  # type: ignore[type-arg]
-                7, 1, comptime(self._options.zero_factory_conf.size)  # type: ignore[valid-type]
+            zero_state_factory: StateFactory[
+                LogicalBlock[7], 1, comptime(self._options.zero_factory_conf.size)  # type: ignore[type-arg, valid-type]
             ]
-            magic_state_factory: StateFactory[  # type: ignore[type-arg]
-                7, 8, comptime(self._options.magic_factory_conf.size)  # type: ignore[valid-type]
+            magic_state_factory: StateFactory[
+                LogicalBlock[7], 8, comptime(self._options.magic_factory_conf.size)  # type: ignore[type-arg, valid-type]
             ]
 
             @guppy

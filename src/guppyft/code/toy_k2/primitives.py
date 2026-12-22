@@ -113,7 +113,7 @@ def swap_intra(blk: LogicalBlock[4]) -> None:
 
 @guppy
 @no_type_check
-def prep_zero_ft() -> PreBlock[4, 1]:
+def prep_zero_ft() -> PreBlock[LogicalBlock[4], 1]:
     r"""Fault-tolerant preparation of a logical :math:`|00\\rangle` state.
 
     The logical block is wrapped in a `PreBlock`, which contains the flag
