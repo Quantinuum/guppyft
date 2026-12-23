@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "rust",
     "extensions",
+    "guppyft-macros",
 ]
 
 [workspace.package]
@@ -17,6 +18,8 @@ hugr-core = "0.31.0"
 itertools = "0.16.0"
 derive_more = { version = "2", features = ["display", "from"] }
 anyhow = "1.0.104"
+
+guppyft-macros.path = "guppyft-macros"
 
 [profile.dev-py]
 inherits = "dev"

@@ -30,113 +30,12 @@ pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.helix.
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 
-/// Logical Helix operations.
-#[derive(
-    Clone, Copy, Debug, DocumentedVariants, Hash, PartialEq, Eq, EnumIter, IntoStaticStr, EnumString,
-)]
-#[expect(non_camel_case_types)]
-#[non_exhaustive]
-pub enum HelixOpDef {
-    /// Prepare the all-zero state on a block.
-    prep_zero,
-    /// Prepare the |++> state on a block.
-    prep_plus,
-    /// Discard a block.
-    free,
-    /// Apply X to the logical qubit selected by a runtime index.
-    x,
-    /// Apply Y to the logical qubit selected by a runtime index.
-    y,
-    /// Apply Z to the logical qubit selected by a runtime index.
-    z,
-    /// Swap the two qubits in the block.
-    swap,
-    /// CX from logical qubit 0 to 1.
-    cx,
-    /// Hadamard on each logical qubit.
-    h_all,
-    /// Logical CZ.
-    cz,
-    /// Logical S on both qubits.
-    ss,
-    /// Targeted CX from the first block to the second.
-    /// Runtime indices select the control and target; the other qubits are unchanged.
-    cx_between_blocks,
-    /// Apply CX from each logical qubit in the first block to the corresponding
-    /// logical qubit in the second block.
-    cx_transversal,
-    /// Destructively measure both logical qubits in the X basis.
-    measure_x_all,
-    /// Destructively measure both logical qubits in the Z basis.
-    measure_z_all,
-    /// Perform syndrome extraction and recovery (or a Pauli-frame update).
-    /// Ideally preserves the logical state, including external entanglement.
-    qec_cycle,
-    /// Create a resource that can be consumed to apply T or Tdg gates.
-    prep_t_state,
-    /// Consume a T-state resource and apply a T gate to the logical qubit
-    /// selected by a runtime index.
-    inject_t,
-    /// Consume a T-state resource and apply a Tdg gate to the logical qubit
-    /// selected by a runtime index.
-    inject_tdg,
-    /// Discard an unused T-state resource.
-    free_t_state,
-}
-
-/// Concrete Helix logical operation.
-pub struct ConcreteHelixOp {
-    /// The kind of operation.
-    pub def: HelixOpDef,
-}
-
-impl HasConcrete for HelixOpDef {
-    type Concrete = ConcreteHelixOp;
-
-    fn instantiate(&self, args: &[TypeArg]) -> Result<Self::Concrete, OpLoadError> {
-        if !args.is_empty() {
-            return Err(SignatureError::InvalidTypeArgs.into());
-        }
-        Ok(ConcreteHelixOp { def: *self })
-    }
-}
-
-impl HasDef for ConcreteHelixOp {
-    type Def = HelixOpDef;
-}
-
-impl MakeExtensionOp for ConcreteHelixOp {
-    fn op_id(&self) -> OpName {
-        self.def.opdef_id()
-    }
-
-    fn from_extension_op(ext_op: &ExtensionOp) -> Result<Self, OpLoadError> {
-        let def = HelixOpDef::from_def(ext_op.def())?;
-        def.instantiate(ext_op.args())
-    }
-
-    fn type_args(&self) -> Vec<TypeArg> {
-        vec![]
-    }
-}
-
-impl MakeRegisteredOp for ConcreteHelixOp {
-    fn extension_id(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Arc<Extension> {
-        EXTENSION.clone()
-    }
-}
-
-impl HelixOpDef {
-    /// Initialize an operation without static arguments.
-    #[must_use]
-    pub fn instantiate_no_args(self) -> ConcreteHelixOp {
-        ConcreteHelixOp { def: self }
-    }
-}
+/// Extension for logical Helix operations.
+pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
+    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
+        HelixOpDef::load_all_ops(extension, extension_ref).unwrap();
+    })
+});
 
 /// Signature with block inputs followed by runtime logical indices.
 fn sig_blocks(n_in: usize, n_out: usize, n_indices: usize) -> SignatureFunc {
@@ -145,54 +44,56 @@ fn sig_blocks(n_in: usize, n_out: usize, n_indices: usize) -> SignatureFunc {
     Signature::new(inputs, vec![block_type(); n_out]).into()
 }
 
-impl MakeOpDef for HelixOpDef {
-    fn opdef_id(&self) -> OpName {
-        <&Self as Into<&'static str>>::into(self).into()
-    }
-
-    fn from_def(op_def: &OpDef) -> Result<Self, OpLoadError> {
-        try_from_name(op_def.name(), op_def.extension_id())
-    }
-
-    fn extension(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Weak<Extension> {
-        Arc::downgrade(&EXTENSION)
-    }
-
-    fn init_signature(&self, _extension_ref: &Weak<Extension>) -> SignatureFunc {
-        use HelixOpDef::*;
-        match self {
-            prep_t_state => Signature::new(vec![], [t_state_type()]).into(),
-            free_t_state => Signature::new([t_state_type()], vec![]).into(),
-            inject_t | inject_tdg => {
-                Signature::new([block_type(), int_type(6), t_state_type()], [block_type()]).into()
-            }
-            prep_zero | prep_plus => sig_blocks(0, 1, 0),
-            free => sig_blocks(1, 0, 0),
-            x | y | z => sig_blocks(1, 1, 1),
-            swap | cx | h_all | cz | ss | qec_cycle => sig_blocks(1, 1, 0),
-            cx_between_blocks => sig_blocks(2, 2, 2),
-            cx_transversal => sig_blocks(2, 2, 0),
-            measure_x_all | measure_z_all => {
-                Signature::new([block_type()], [logical_measurement_type(2)]).into()
-            }
-        }
-    }
-
-    fn description(&self) -> String {
-        self.get_variant_docs().into()
+guppyft_macros::op_extension! {
+    /// Logical Helix operations.
+    match HelixOp {
+        /// Prepare the all-zero state on a block.
+        prep_zero => sig_blocks(0, 1, 0),
+        /// Prepare the |++> state on a block.
+        prep_plus => sig_blocks(0, 1, 0),
+        /// Discard a block.
+        free => sig_blocks(1, 0, 0),
+        /// Apply X to the logical qubit selected by a runtime index.
+        x => sig_blocks(1, 1, 1),
+        /// Apply Y to the logical qubit selected by a runtime index.
+        y => sig_blocks(1, 1, 1),
+        /// Apply Z to the logical qubit selected by a runtime index.
+        z => sig_blocks(1, 1, 1),
+        /// Swap the two qubits in the block.
+        swap => sig_blocks(1, 1, 0),
+        /// CX from logical qubit 0 to 1.
+        cx => sig_blocks(1, 1, 0),
+        /// Hadamard on each logical qubit.
+        h_all => sig_blocks(1, 1, 0),
+        /// Logical CZ.
+        cz => sig_blocks(1, 1, 0),
+        /// Logical S on both qubits.
+        ss => sig_blocks(1, 1, 0),
+        /// Targeted CX from the first block to the second.
+        /// Runtime indices select the control and target; the other qubits are unchanged.
+        cx_between_blocks => sig_blocks(2, 2, 2),
+        /// Apply CX from each logical qubit in the first block to the corresponding
+        /// logical qubit in the second block.
+        cx_transversal => sig_blocks(2, 2, 0),
+        /// Destructively measure both logical qubits in the X basis.
+        measure_x_all => Signature::new([block_type()], [logical_measurement_type(2)]).into(),
+        /// Destructively measure both logical qubits in the Z basis.
+        measure_z_all => Signature::new([block_type()], [logical_measurement_type(2)]).into(),
+        /// Perform syndrome extraction and recovery (or a Pauli-frame update).
+        /// Ideally preserves the logical state, including external entanglement.
+        qec_cycle => sig_blocks(1, 1, 0),
+        /// Create a resource that can be consumed to apply T or Tdg gates.
+        prep_t_state => Signature::new(vec![], [t_state_type()]).into(),
+        /// Consume a T-state resource and apply a T gate to the logical qubit
+        /// selected by a runtime index.
+        inject_t => Signature::new([block_type(), int_type(6), t_state_type()], [block_type()]).into(),
+        /// Consume a T-state resource and apply a Tdg gate to the logical qubit
+        /// selected by a runtime index.
+        inject_tdg => Signature::new([block_type(), int_type(6), t_state_type()], [block_type()]).into(),
+        /// Discard an unused T-state resource.
+        free_t_state => Signature::new([t_state_type()], vec![]).into(),
     }
 }
-
-/// Extension for logical Helix operations.
-pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
-    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
-        HelixOpDef::load_all_ops(extension, extension_ref).unwrap();
-    })
-});
 
 #[cfg(test)]
 mod tests {
@@ -349,7 +250,7 @@ mod tests {
         // then round-trip all functions through an envelope and registry.
         let mut module = ModuleBuilder::new();
         for def in HelixOpDef::iter() {
-            let concrete = def.instantiate_no_args();
+            let concrete = ConcreteHelixOp { def };
             let op = concrete.to_extension_op()?;
             let loaded = ConcreteHelixOp::from_extension_op(&op)?;
             assert_eq!(loaded.def, def);

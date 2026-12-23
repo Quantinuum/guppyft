@@ -16,6 +16,8 @@ anyhow = { workspace = true, optional = true }
 documented = "0.10.0"
 tket.workspace = true
 
+guppyft-macros.workspace = true
+
 [features]
 default = ["cli"]
 cli = ["dep:clap", "dep:hugr-cli", "dep:anyhow"]
