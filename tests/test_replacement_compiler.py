@@ -45,31 +45,31 @@ def test_explicit_ty_replacement() -> None:
 
 
 @pytest.mark.parametrize(
-    ("target", "error"),
-    [
-        ("qubit", "Type replacement mismatch"),
-        ("missing", r"Could not resolve.*prelude\.missing"),
-    ],
+    ("named_target", "explicit_target"),
+    [("qubit", tys.Qubit), ("qubit", tys.Bool), ("missing", tys.Bool)],
 )
-def test_named_replacement_conflict(target: str, error: str) -> None:
+def test_duplicate_named_and_explicit_source(
+    named_target: str, explicit_target: tys.Type
+) -> None:
     compiler = ReplacementCompiler(
         op_replacements={},
-        ty_replacements={("prelude", "qubit"): ("prelude", target)},
-        explicit_ty_replacements=[ExplicitTyReplacement(tys.Qubit, tys.Bool)],
+        ty_replacements={("prelude", "qubit"): ("prelude", named_target)},
+        explicit_ty_replacements=[ExplicitTyReplacement(tys.Qubit, explicit_target)],
     )
-    with pytest.raises(ValueError, match=error):
+    with pytest.raises(ValueError, match="both a named and an explicit replacement"):
         compiler.compile(_identity([tys.Qubit]))
 
 
-def test_conflicting_explicit_replacements() -> None:
+@pytest.mark.parametrize("second_target", [tys.Bool, measurement.measurement_t])
+def test_duplicate_explicit_source(second_target: tys.Type) -> None:
     compiler = ReplacementCompiler(
         op_replacements={},
         explicit_ty_replacements=[
             ExplicitTyReplacement(tys.Qubit, tys.Bool),
-            ExplicitTyReplacement(tys.Qubit, measurement.measurement_t),
+            ExplicitTyReplacement(tys.Qubit, second_target),
         ],
     )
-    with pytest.raises(ValueError, match="Type replacement mismatch"):
+    with pytest.raises(ValueError, match="Duplicate explicit type replacement"):
         compiler.compile(_identity([tys.Qubit]))
 
 

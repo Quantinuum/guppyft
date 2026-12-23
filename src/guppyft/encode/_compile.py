@@ -74,7 +74,9 @@ class ReplacementCompiler(LogicalCompiler):
     explicit_ty_replacements: Sequence[ExplicitTyReplacement] = field(
         default=(), kw_only=True
     )
-    """Concrete type replacements. A conflicting `ty_replacements` entry is an error."""
+    """Replace concrete extension types, including instances of parametrized types, with
+    arbitrary HUGR types. Each source type may appear only once across
+    `ty_replacements` and `explicit_ty_replacements`."""
 
     def __post_init__(self) -> None:
         duplicates = self.op_replacements.keys() & self.compound_op_replacements.keys()

@@ -72,18 +72,6 @@ fn get_type_from_registry(
     Ok(Some(ty))
 }
 
-pub(crate) fn check_ty_replacement(
-    source: &CustomType,
-    first: &Type,
-    second: &Type,
-) -> anyhow::Result<()> {
-    ensure!(
-        first == second,
-        "Type replacement mismatch for {source}: {first} vs {second}",
-    );
-    Ok(())
-}
-
 impl ReplacementCompiler {
     pub const fn new(
         op_replacements: BTreeMap<(String, String), (String, String, Vec<TypeArg>)>,
@@ -138,23 +126,17 @@ impl ReplacementCompiler {
             else {
                 continue;
             };
-            let explicit = self.explicit_ty_replacements.get(&src);
+            ensure!(
+                !self.explicit_ty_replacements.contains_key(&src),
+                "Source type {src} has both a named and an explicit replacement",
+            );
             let Some(tgt) = get_type_from_registry(registry, &tgt_ext_name, &tgt_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("tgt", e))?
             else {
-                ensure!(
-                    explicit.is_none(),
-                    "Could not resolve named target '{tgt_ext_name}.{tgt_ty}' to check against the explicit replacement for {src}",
-                );
                 continue;
             };
 
-            let tgt = tgt.into();
-            if let Some(explicit) = explicit {
-                check_ty_replacement(&src, explicit, &tgt)?;
-            } else {
-                replacer.set_replace_type(src, tgt);
-            }
+            replacer.set_replace_type(src, tgt.into());
         }
         for (src, tgt) in self.explicit_ty_replacements {
             replacer.set_replace_type_with_options(src, tgt, ReplacementOptions::default());

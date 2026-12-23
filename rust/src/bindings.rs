@@ -65,8 +65,11 @@ mod _bindings {
             let Some(source) = source.as_extension() else {
                 bail!("Type replacement source must be a concrete extension type, got {source}");
             };
-            if let Some(previous) = type_map.insert(source.clone(), destination.clone()) {
-                replacement::check_ty_replacement(source, &previous, destination)?;
+            if type_map
+                .insert(source.clone(), destination.clone())
+                .is_some()
+            {
+                bail!("Duplicate explicit type replacement for {source}");
             }
         }
         program.extensions_mut().extend(hugr.extensions().clone());
