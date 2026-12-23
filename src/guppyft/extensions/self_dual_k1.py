@@ -95,11 +95,11 @@ class SelfDualK1OpsExtension:
 
     @functools.cached_property
     def decode_syndrome_def(self) -> OpDef:
-        """Return the generic definition of syndrome decoding and correction."""
+        """Return the generic definition of syndrome decoding."""
         return self().get_op("decode_syndrome")
 
     def decode_syndrome(self, n: int, d: int) -> ExtOp:
-        """Decode the syndrome and apply the correction to the block."""
+        """Submit the syndrome to the decoder and update the code block accordingly."""
         block = _SELF_DUAL_K1_TYPES.block(n, d)
         return self.decode_syndrome_def.instantiate(
             [BoundedNatArg(n), BoundedNatArg(d)],

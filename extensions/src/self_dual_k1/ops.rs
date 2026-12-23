@@ -47,7 +47,7 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             ),
             (
                 "decode_syndrome",
-                "Decode the syndrome and apply the correction to the block.",
+                "Submit the syndrome to the decoder and update the code block accordingly.",
                 FuncValueType::new(vec![block.clone(), syndrome], vec![block.clone()]),
             ),
             ("x", "Apply a logical X gate.", one_block.clone()),

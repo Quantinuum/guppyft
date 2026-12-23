@@ -254,7 +254,7 @@
     "decode_syndrome": {
       "extension": "guppyft.self_dual_k1.ops",
       "name": "decode_syndrome",
-      "description": "Decode the syndrome and apply the correction to the block.",
+      "description": "Submit the syndrome to the decoder and update the code block accordingly.",
       "signature": {
         "params": [
           {
