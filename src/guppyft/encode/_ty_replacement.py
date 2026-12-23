@@ -13,6 +13,7 @@ from guppyft._bindings import RsHugr
 class ExplicitTyReplacement:
     """Replace a concrete HUGR extension type with the destination as supplied.
 
+    Explicit replacements also apply to the results of named type replacements.
     The pass does not apply further replacements inside the destination.
     """
 
@@ -26,8 +27,7 @@ def encode_ty_replacements(
     if not replacements:
         return None
 
-    # The declarations carry the types and their extension definitions. They
-    # are never linked into the program.
+    # One-off HUGR declarations to serialise types and their extension dependencies
     module = Module()
     for index, replacement in enumerate(replacements):
         signature = FunctionType([replacement.source], [replacement.destination])
