@@ -102,6 +102,7 @@ mod _bindings {
 
         let hugr = &mut rs_hugr.hugr;
         let type_map = decode_ty_replacements(explicit_ty_replacements.as_ref(), hugr)
+            .context("decoding explicit type replacements")
             .map_err(|err| PyValueError::new_err(format!("{err:#}")))?;
         let extensions = match extensions {
             Some(json) => Some(
