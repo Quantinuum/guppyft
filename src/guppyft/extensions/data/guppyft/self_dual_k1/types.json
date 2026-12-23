@@ -28,13 +28,9 @@
         {
           "tp": "BoundedNat",
           "bound": null
-        },
-        {
-          "tp": "BoundedNat",
-          "bound": null
         }
       ],
-      "description": "Syndrome of a [[n, 1, d]] self-dual CSS code block.",
+      "description": "Syndrome with s = n - 1 independent outcomes.",
       "bound": {
         "b": "Explicit",
         "bound": "C"

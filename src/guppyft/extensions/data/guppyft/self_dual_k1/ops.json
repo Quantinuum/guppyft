@@ -264,6 +264,10 @@
           {
             "tp": "BoundedNat",
             "bound": null
+          },
+          {
+            "tp": "BoundedNat",
+            "bound": null
           }
         ],
         "body": {
@@ -301,15 +305,7 @@
               "args": [
                 {
                   "tya": "Variable",
-                  "idx": 0,
-                  "cached_decl": {
-                    "tp": "BoundedNat",
-                    "bound": null
-                  }
-                },
-                {
-                  "tya": "Variable",
-                  "idx": 1,
+                  "idx": 2,
                   "cached_decl": {
                     "tp": "BoundedNat",
                     "bound": null
@@ -683,6 +679,10 @@
           {
             "tp": "BoundedNat",
             "bound": null
+          },
+          {
+            "tp": "BoundedNat",
+            "bound": null
           }
         ],
         "body": {
@@ -747,15 +747,7 @@
               "args": [
                 {
                   "tya": "Variable",
-                  "idx": 0,
-                  "cached_decl": {
-                    "tp": "BoundedNat",
-                    "bound": null
-                  }
-                },
-                {
-                  "tya": "Variable",
-                  "idx": 1,
+                  "idx": 2,
                   "cached_decl": {
                     "tp": "BoundedNat",
                     "bound": null

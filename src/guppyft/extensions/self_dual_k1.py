@@ -32,9 +32,9 @@ class SelfDualK1TypesExtension:
         """Return the generic self-dual CSS code syndrome type definition."""
         return self().get_type("syndrome")
 
-    def syndrome(self, n: int, d: int) -> ExtType:
-        """Return the syndrome type for a [[n, 1, d]] self-dual CSS code block."""
-        return self.syndrome_def.instantiate([BoundedNatArg(n), BoundedNatArg(d)])
+    def syndrome(self, s: int) -> ExtType:
+        """Return the syndrome type for `s = n - 1` independent outcomes."""
+        return self.syndrome_def.instantiate([BoundedNatArg(s)])
 
 
 _SELF_DUAL_K1_TYPES = SelfDualK1TypesExtension()
@@ -88,9 +88,10 @@ class SelfDualK1OpsExtension:
     def measure_syndrome(self, n: int, d: int) -> ExtOp:
         """Return the block and its measured syndrome."""
         block = _SELF_DUAL_K1_TYPES.block(n, d)
+        s = n - 1
         return self.measure_syndrome_def.instantiate(
-            [BoundedNatArg(n), BoundedNatArg(d)],
-            FunctionType([block], [block, _SELF_DUAL_K1_TYPES.syndrome(n, d)]),
+            [BoundedNatArg(n), BoundedNatArg(d), BoundedNatArg(s)],
+            FunctionType([block], [block, _SELF_DUAL_K1_TYPES.syndrome(s)]),
         )
 
     @functools.cached_property
@@ -101,9 +102,10 @@ class SelfDualK1OpsExtension:
     def decode_syndrome(self, n: int, d: int) -> ExtOp:
         """Submit the syndrome to the decoder and update the code block accordingly."""
         block = _SELF_DUAL_K1_TYPES.block(n, d)
+        s = n - 1
         return self.decode_syndrome_def.instantiate(
-            [BoundedNatArg(n), BoundedNatArg(d)],
-            FunctionType([block, _SELF_DUAL_K1_TYPES.syndrome(n, d)], [block]),
+            [BoundedNatArg(n), BoundedNatArg(d), BoundedNatArg(s)],
+            FunctionType([block, _SELF_DUAL_K1_TYPES.syndrome(s)], [block]),
         )
 
     @functools.cached_property

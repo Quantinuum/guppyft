@@ -18,11 +18,11 @@ pub const BLOCK_TYPENAME: TypeName = TypeName::new_inline("block");
 /// Type name for a self-dual CSS code syndrome.
 pub const SYNDROME_TYPENAME: TypeName = TypeName::new_inline("syndrome");
 
-/// Opaque syndrome data for a self-dual CSS code block with parameters [[n, 1, d]].
-pub fn syndrome_type(n: impl Into<TypeArg>, d: impl Into<TypeArg>) -> Type {
+/// Opaque syndrome data with `s = n - 1` independent outcomes.
+pub fn syndrome_type(s: impl Into<TypeArg>) -> Type {
     CustomType::new(
         SYNDROME_TYPENAME,
-        [n.into(), d.into()],
+        [s.into()],
         EXTENSION_ID,
         VERSION,
         TypeBound::Copyable,
@@ -60,8 +60,8 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
         extension
             .add_type(
                 SYNDROME_TYPENAME,
-                vec![TypeParam::max_nat_kind(); 2],
-                "Syndrome of a [[n, 1, d]] self-dual CSS code block.".to_owned(),
+                vec![TypeParam::max_nat_kind()],
+                "Syndrome with s = n - 1 independent outcomes.".to_owned(),
                 TypeBound::Copyable.into(),
                 extension_ref,
             )
@@ -78,6 +78,6 @@ mod tests {
         assert_eq!(EXTENSION.name() as &str, "guppyft.self_dual_k1.types");
         assert_eq!(EXTENSION.types().count(), 2);
         assert_eq!(EXTENSION.operations().count(), 0);
-        assert!(syndrome_type(19, 5).copyable());
+        assert!(syndrome_type(18).copyable());
     }
 }
