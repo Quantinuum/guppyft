@@ -21,6 +21,7 @@ from ._implement_ops import (
     TyReplacements,
     implement_ops,
 )
+from ._ty_replacement import ExplicitTyReplacement
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -33,6 +34,7 @@ __all__ = [
     "AnnotatingArchitectureInstance",
     "EncodeSpec",
     "EncodingArchitectureInstance",
+    "ExplicitTyReplacement",
     "ImplementOps",
     "ImplementOpsSpec",
     "LogicalCompiler",

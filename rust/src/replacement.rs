@@ -3,9 +3,10 @@
 #![allow(missing_docs)]
 
 use crate::implement_ops::{OpReplacementError, OpReplacer};
+use anyhow::ensure;
 use hugr::hugr::ValidationError;
 use hugr::ops::ExtensionOp;
-use hugr::types::{CustomType, TypeArg};
+use hugr::types::{CustomType, Type, TypeArg};
 use hugr::{
     Hugr, HugrView, Node,
     builder::BuildError,
@@ -14,10 +15,10 @@ use hugr::{
 use hugr_core::extension::OpDef;
 use hugr_core::extension::resolution::ExtensionResolutionError;
 use hugr_core::hugr::internal::HugrMutInternals;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use tket::passes::ReplaceTypes;
-use tket::passes::replace_types::NodeTemplate;
+use tket::passes::replace_types::{NodeTemplate, ReplacementOptions};
 
 #[derive(derive_more::Error, Debug, derive_more::Display, derive_more::From)]
 #[non_exhaustive]
@@ -47,6 +48,7 @@ pub struct ReplacementCompiler {
     op_replacements: BTreeMap<(String, String), (String, String, Vec<TypeArg>)>,
     compound_op_replacements: BTreeMap<(String, String), Hugr>,
     ty_replacements: BTreeMap<(String, String), (String, String)>,
+    explicit_ty_replacements: HashMap<CustomType, Type>,
     additional_extensions: Option<ExtensionRegistry>,
     adapt_rotation_inputs: bool,
 }
@@ -75,6 +77,7 @@ impl ReplacementCompiler {
         op_replacements: BTreeMap<(String, String), (String, String, Vec<TypeArg>)>,
         compound_op_replacements: BTreeMap<(String, String), Hugr>,
         ty_replacements: BTreeMap<(String, String), (String, String)>,
+        explicit_ty_replacements: HashMap<CustomType, Type>,
         additional_extensions: Option<ExtensionRegistry>,
         adapt_rotation_inputs: bool,
     ) -> Self {
@@ -82,6 +85,7 @@ impl ReplacementCompiler {
             op_replacements,
             compound_op_replacements,
             ty_replacements,
+            explicit_ty_replacements,
             additional_extensions,
             adapt_rotation_inputs,
         }
@@ -116,12 +120,16 @@ impl ReplacementCompiler {
             });
         }
 
-        for ((src_ext_name, src_ty), (tgt_ext_name, tgt_ty)) in self.ty_replacements.into_iter() {
+        for ((src_ext_name, src_ty), (tgt_ext_name, tgt_ty)) in self.ty_replacements {
             let Some(src) = get_type_from_registry(registry, &src_ext_name, &src_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("src", e))?
             else {
                 continue;
             };
+            ensure!(
+                !self.explicit_ty_replacements.contains_key(&src),
+                "Source type {src} has both a named and an explicit replacement",
+            );
             let Some(tgt) = get_type_from_registry(registry, &tgt_ext_name, &tgt_ty)
                 .map_err(|e| ReplacementCompilerError::FailedTypeResolution("tgt", e))?
             else {
@@ -129,6 +137,9 @@ impl ReplacementCompiler {
             };
 
             replacer.set_replace_type(src, tgt.into());
+        }
+        for (src, tgt) in self.explicit_ty_replacements {
+            replacer.set_replace_type_with_options(src, tgt, ReplacementOptions::default());
         }
 
         // Resolve compound extensions before creating op replacer to avoid double mutable borrow

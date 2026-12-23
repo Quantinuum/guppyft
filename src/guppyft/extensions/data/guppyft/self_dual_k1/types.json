@@ -1,0 +1,41 @@
+{
+  "version": "0.1.0",
+  "name": "guppyft.self_dual_k1.types",
+  "types": {
+    "block": {
+      "extension": "guppyft.self_dual_k1.types",
+      "name": "block",
+      "params": [
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        },
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        }
+      ],
+      "description": "A [[n, 1, d]] self-dual CSS code block with n physical qubits and distance d.",
+      "bound": {
+        "b": "Explicit",
+        "bound": "A"
+      }
+    },
+    "syndrome": {
+      "extension": "guppyft.self_dual_k1.types",
+      "name": "syndrome",
+      "params": [
+        {
+          "tp": "BoundedNat",
+          "bound": null
+        }
+      ],
+      "description": "Syndrome for a block of n physical qubits.",
+      "bound": {
+        "b": "Explicit",
+        "bound": "C"
+      }
+    }
+  },
+  "operations": {}
+}
