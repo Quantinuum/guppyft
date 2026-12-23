@@ -30,7 +30,7 @@
           "bound": null
         }
       ],
-      "description": "Syndrome with s = n - 1 independent outcomes.",
+      "description": "Syndrome for a block of n physical qubits.",
       "bound": {
         "b": "Explicit",
         "bound": "C"

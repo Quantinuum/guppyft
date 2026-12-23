@@ -17,7 +17,7 @@ def test_exported_extensions() -> None:
     assert self_dual_k1_types.block_def == types.get_type("block")
     assert self_dual_k1_types.block(19, 5).type_def == self_dual_k1_types.block_def
     assert self_dual_k1_types.syndrome_def == types.get_type("syndrome")
-    assert self_dual_k1_types.syndrome(18).type_def == self_dual_k1_types.syndrome_def
+    assert self_dual_k1_types.syndrome(19).type_def == self_dual_k1_types.syndrome_def
     ops = self_dual_k1_ops()
     assert ops.name == "guppyft.self_dual_k1.ops"
     assert len(ops.operations) == 17
@@ -31,8 +31,6 @@ def test_op_instantiations(name: str) -> None:
     op = getattr(self_dual_k1_ops, name)(19, 5)
     assert op.op_def() == definition
     args = [BoundedNatArg(19), BoundedNatArg(5)]
-    if name in {"measure_syndrome", "decode_syndrome"}:
-        args.append(BoundedNatArg(18))
     assert op.args == args
 
 
@@ -65,8 +63,8 @@ def test_self_dual_k1_logical_circuit(n: int, d: int) -> None:
     control, target = dfg.add_op(self_dual_k1_ops.cz(n, d), control, target)
     measure_syn = self_dual_k1_ops.measure_syndrome(n, d)
     decode_syn = self_dual_k1_ops.decode_syndrome(n, d)
-    syn_type = self_dual_k1_types.syndrome(n - 1)
-    assert syn_type.args == [BoundedNatArg(n - 1)]
+    syn_type = self_dual_k1_types.syndrome(n)
+    assert syn_type.args == [BoundedNatArg(n)]
     assert syn_type.type_bound() == TypeBound.Copyable
     assert measure_syn.outer_signature() == FunctionType([block], [block, syn_type])
     assert decode_syn.outer_signature() == FunctionType([block, syn_type], [block])
@@ -87,7 +85,7 @@ def test_self_dual_k1_logical_circuit(n: int, d: int) -> None:
 
 
 def test_copy_and_discard_syndrome() -> None:
-    syndrome = self_dual_k1_types.syndrome(18)
+    syndrome = self_dual_k1_types.syndrome(19)
     dfg = Dfg(syndrome, syndrome)
     first, _ = dfg.inputs()
     dfg.set_outputs(first, first)

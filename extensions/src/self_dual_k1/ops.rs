@@ -18,16 +18,14 @@ pub const EXTENSION_ID: ExtensionId = ExtensionId::new_static_unchecked("guppyft
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 
-/// Extension for logical self-dual CSS code operations, parametrized by `n` and `d`,
-/// with `s = n - 1` for syndrome operations.
+/// Extension for logical self-dual CSS code operations, parametrized by `n` and `d`.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
     Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
         let nat = TypeParam::max_nat_kind();
         let n = TypeArg::new_var_use(0, nat.clone());
         let d = TypeArg::new_var_use(1, nat.clone());
-        let s = TypeArg::new_var_use(2, nat.clone());
-        let block = block_type(n, d);
-        let syndrome = syndrome_type(s);
+        let block = block_type(n.clone(), d);
+        let syndrome = syndrome_type(n);
         let one_block = FuncValueType::new_endo(vec![block.clone()]);
         let two_blocks = FuncValueType::new_endo(vec![block.clone(), block.clone()]);
         let inject = FuncValueType::new(vec![block.clone(), block.clone()], vec![block.clone()]);
@@ -91,15 +89,11 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
             ),
         ];
         for (name, description, signature) in operations {
-            let num_params = match name {
-                "measure_syndrome" | "decode_syndrome" => 3,
-                _ => 2,
-            };
             extension
                 .add_op(
                     name.into(),
                     description.to_owned(),
-                    PolyFuncTypeRV::new(vec![nat.clone(); num_params], signature),
+                    PolyFuncTypeRV::new(vec![nat.clone(); 2], signature),
                     extension_ref,
                 )
                 .unwrap();
@@ -130,23 +124,17 @@ mod tests {
         assert_eq!(EXTENSION.operations().count(), 17);
     }
 
-    fn example_args(name: &str) -> Vec<TypeArg> {
-        match name {
-            "measure_syndrome" | "decode_syndrome" => vec![19.into(), 5.into(), 18.into()],
-            _ => vec![19.into(), 5.into()],
-        }
-    }
-
     #[test]
     fn test_signatures_and_serialization() -> Result<(), Box<dyn Error>> {
         let block = || block_type(19, 5);
+        let args = [TypeArg::from(19), TypeArg::from(5)];
         let mut module = ModuleBuilder::new();
         for (name, _) in EXTENSION.operations() {
             let expected = match name.as_str() {
                 "prep_zero" | "prep_tplus" => Signature::new(vec![], [block()]),
                 "free" => Signature::new([block()], vec![]),
-                "measure_syndrome" => Signature::new([block()], [block(), syndrome_type(18)]),
-                "decode_syndrome" => Signature::new([block(), syndrome_type(18)], [block()]),
+                "measure_syndrome" => Signature::new([block()], [block(), syndrome_type(19)]),
+                "decode_syndrome" => Signature::new([block(), syndrome_type(19)], [block()]),
                 "x" | "y" | "z" | "h" | "s" | "sdg" => Signature::new_endo([block()]),
                 "rz" => Signature::new([block(), rotation_type()], [block()]),
                 "cx" | "cz" => Signature::new_endo([block(), block()]),
@@ -154,7 +142,7 @@ mod tests {
                 "measure_z" => Signature::new([block()], [logical_measurement_type(1)]),
                 _ => panic!("Unexpected SelfDualK1 operation {name}"),
             };
-            let op = EXTENSION.instantiate_extension_op(name, example_args(name.as_str()))?;
+            let op = EXTENSION.instantiate_extension_op(name, args.clone())?;
             assert_eq!(op.signature().as_ref(), &expected, "{name}");
             let mut function = module.define_function(name.as_str(), expected)?;
             let outputs = function
@@ -199,7 +187,7 @@ mod tests {
                 .unwrap_or_else(|| panic!("Missing operation in {name}"));
             assert_eq!(op.extension_id(), &EXTENSION_ID);
             assert_eq!(op.unqualified_id(), name);
-            assert_eq!(op.args(), example_args(name.as_str()));
+            assert_eq!(op.args(), args);
             assert!(ops.next().is_none(), "Extra operation in {name}");
         }
         Ok(())
@@ -207,15 +195,15 @@ mod tests {
 
     #[test]
     fn test_mismatched_syndrome_wire() -> Result<(), Box<dyn Error>> {
-        for s in [17, 19] {
+        for n in [17, 18] {
             let mut module = ModuleBuilder::new();
             let block = block_type(19, 5);
             let mut function = module.define_function(
                 "main",
-                Signature::new([block.clone(), syndrome_type(s)], [block]),
+                Signature::new([block.clone(), syndrome_type(n)], [block]),
             )?;
-            let op = EXTENSION
-                .instantiate_extension_op("decode_syndrome", example_args("decode_syndrome"))?;
+            let op =
+                EXTENSION.instantiate_extension_op("decode_syndrome", [19.into(), 5.into()])?;
             let [out] = function
                 .add_dataflow_op(op, function.input_wires())?
                 .outputs_arr();
