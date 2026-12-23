@@ -1,23 +1,15 @@
 //! Extension providing logical operations on Iceberg codeblocks.
 
-use std::sync::{Arc, LazyLock, Weak};
-
-use documented::DocumentedVariants;
 use hugr::{
     Extension,
     extension::{
-        CustomValidator, ExtensionId, OpDef, SignatureError, SignatureFunc, ValidateJustArgs,
-        prelude::option_type,
-        simple_op::{
-            HasConcrete, HasDef, MakeExtensionOp, MakeOpDef, MakeRegisteredOp, OpLoadError,
-            try_from_name,
-        },
+        CustomValidator, ExtensionId, SignatureError, SignatureFunc, ValidateJustArgs,
+        prelude::option_type, simple_op::MakeOpDef,
     },
-    ops::{ExtensionOp, OpName},
     std_extensions::arithmetic::{float_types::float64_type, int_types::int_type},
     types::{FuncValueType, PolyFuncTypeRV, Signature, Type, TypeArg, type_param::TypeParam},
 };
-use strum::{EnumIter, EnumString, IntoStaticStr};
+use std::sync::{Arc, LazyLock};
 use tket::extension::measurement::measurement_type;
 
 use crate::iceberg::types::{borrowed_block_tv, dynamic_logical_qubit_type, pre_block_tv};
@@ -30,198 +22,266 @@ pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.iceber
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 5, 2);
 
-/// Logical Iceberg operations.
-///
-/// Those operations that are "addressable", i.e. are associated with one or
-/// more specific logical qubits within the block, take logical qubit indices
-/// as integer inputs. Invalid indices cause a runtime panic.
-#[derive(
-    Clone, Copy, Debug, DocumentedVariants, Hash, PartialEq, Eq, EnumIter, IntoStaticStr, EnumString,
-)]
-#[expect(non_camel_case_types)]
-#[non_exhaustive]
-pub enum IcebergOpDef {
-    /// X gate.
-    x,
-    /// Y gate.
-    y,
-    /// Z gate.
-    z,
-    /// X gate on two logical qubits within a block.
-    xx_intrablock,
-    /// Y gate on two logical qubits within a block.
-    yy_intrablock,
-    /// Z gate on two logical qubits within a block.
-    zz_intrablock,
-    /// X gate on all but one qubit.
-    x_all_except_at,
-    /// Z gate on all but one qubit.
-    z_all_except_at,
-    /// X gate on all qubits.
-    x_all,
-    /// Y gate on all qubits.
-    y_all,
-    /// Z gate on all qubits.
-    z_all,
-    /// X gate on one qubit with Z on all others.
-    z_all_except_x_at,
-    /// Z gate on one qubit with X on all others.
-    x_all_except_z_at,
-    /// Fan-out from one qubit to all others.
-    fan_out,
-    /// Fan-in to one qubit from all others.
-    fan_in,
-    /// Rx gate.
-    rx,
-    /// Rz gate.
-    rz,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is X on every logical qubit.
-    pauli_exp_x_all,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is Y on every logical qubit.
-    pauli_exp_y_all,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is Z on every logical qubit.
-    pauli_exp_z_all,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is X on every logical qubit except `i`, where it is I.
-    pauli_exp_x_all_except_at,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is Z on every logical qubit except `i`, where it is I.
-    pauli_exp_z_all_except_at,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is X on every logical qubit except `i`, where it is Z.
-    pauli_exp_x_all_except_z_at,
-    /// Apply `exp(-i theta P / 2)`, with theta in radians.
-    /// `P` is Z on every logical qubit except `i`, where it is X.
-    pauli_exp_z_all_except_x_at,
-    /// H gate on all qubits.
-    h_all,
-    /// XXPhase gate on two logical qubits within a block.
-    xx_phase_intrablock,
-    /// YYPhase gate on two logical qubits within a block.
-    yy_phase_intrablock,
-    /// ZZPhase gate on two logical qubits within a block.
-    zz_phase_intrablock,
-    /// CX gate on two logical qubits within a block.
-    cx_intrablock,
-    /// Swap of two logical qubits within a block.
-    swap_intrablock,
-    /// XXPhase gate on one logical qubit in each of two different blocks.
-    xx_phase_interblock,
-    /// YYPhase gate on one logical qubit in each of two different blocks.
-    yy_phase_interblock,
-    /// ZZPhase gate on one logical qubit in each of two different blocks.
-    zz_phase_interblock,
-    /// CX gate on one logical qubit in each of two different blocks.
-    cx_interblock,
-    /// CX gates between all corresponding pairs of logical qubits in two blocks.
-    cx_all,
-    /// Prepare the all-zero state on a block.
-    alloc_zero,
-    /// Attempt to prepare the all-zero state on a block.
-    try_alloc_zero,
-    /// Check whether pre-block is in a logical state.
-    check_pre_block,
-    /// Free a block.
-    free,
-    /// Syndrome measurement.
-    measure_syndrome,
-    /// Destructive measurement of all qubits.
-    measure_all,
-    /// Fallible non-destructive measurement of one qubit in the X basis.
-    try_measure_one_x,
-    /// Fallible non-destructive measurement of one qubit in the Z basis.
-    try_measure_one_z,
-    /// Destructive measurement of one qubit in the Z basis.
-    measure_one_z,
-    /// Allocate a dynamic logical qubit in the zero state.
-    alloc_dynq,
-    /// Try to allocate a dynamic logical qubit in the zero state.
-    try_alloc_dynq,
-    /// Free a dynamic logical qubit.
-    free_dynq,
-    /// X gate on a dynamic logical qubit.
-    x_dynq,
-    /// Y gate on a dynamic logical qubit.
-    y_dynq,
-    /// Z gate on a dynamic logical qubit.
-    z_dynq,
-    /// Rx gate on a dynamic logical qubit.
-    rx_dynq,
-    /// Rz gate on a dynamic logical qubit.
-    rz_dynq,
-    /// XXPhase gate on two dynamic logical qubits.
-    xx_phase_dynq,
-    /// YYPhase gate on two dynamic logical qubits.
-    yy_phase_dynq,
-    /// ZZPhase gate on two dynamic logical qubits.
-    zz_phase_dynq,
-    /// CX gate on two dynamic logical qubits.
-    cx_dynq,
-    /// Fallible non-destructive measurement of a dynamic logical qubit in the X basis.
-    try_measure_x_dynq,
-    /// Fallible non-destructive measurement of a dynamic logical qubit in the Z basis.
-    try_measure_z_dynq,
-    /// Consume a dynamic logical qubit and request a Z measurement.
-    measure_z_dynq,
-    /// Convert a block to a borrowed block to allow dynamic qubits to be borrowed.
-    borrow,
-    /// Extraction of dynamic logical qubit from a borrowed block.
-    take,
-    /// Return a dynamic logical qubit to its originating block.
-    put,
-    /// Convert a borrowed block (with all dynamic qubits returned) to a block.
-    restore,
-}
+/// Extension for logical Iceberg operations.
+pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
+    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
+        IcebergOpDef::load_all_ops(extension, extension_ref).unwrap();
+    })
+});
 
-/// Concrete Iceberg logical operation with type arguments set.
-pub struct ConcreteIcebergOp {
-    /// The kind of operation.
-    pub def: IcebergOpDef,
-
-    /// Complete type arguments in the order expected by the operation definition.
-    pub args: Vec<TypeArg>,
-}
-
-impl HasConcrete for IcebergOpDef {
-    type Concrete = ConcreteIcebergOp;
-
-    fn instantiate(&self, type_args: &[TypeArg]) -> Result<Self::Concrete, OpLoadError> {
-        Ok(ConcreteIcebergOp {
-            def: *self,
-            args: type_args.to_vec(),
-        })
-    }
-}
-
-impl HasDef for ConcreteIcebergOp {
-    type Def = IcebergOpDef;
-}
-
-impl MakeExtensionOp for ConcreteIcebergOp {
-    fn op_id(&self) -> OpName {
-        self.def.opdef_id()
-    }
-
-    fn from_extension_op(ext_op: &ExtensionOp) -> Result<Self, OpLoadError> {
-        let def = IcebergOpDef::from_def(ext_op.def())?;
-        def.instantiate(ext_op.args())
-    }
-
-    fn type_args(&self) -> Vec<TypeArg> {
-        self.args.clone()
-    }
-}
-
-impl MakeRegisteredOp for ConcreteIcebergOp {
-    fn extension_id(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Arc<Extension> {
-        EXTENSION.clone()
+guppyft_macros::op_extension! {
+    /// Logical Iceberg operations.
+    ///
+    /// Those operations that are "addressable", i.e. are associated with one or
+    /// more specific logical qubits within the block, take logical qubit indices
+    /// as integer inputs. Invalid indices cause a runtime panic.
+    match IcebergOp {
+        /// X gate.
+        x => sig_1_block(0, 1),
+        /// Y gate.
+        y => sig_1_block(0, 1),
+        /// Z gate.
+        z => sig_1_block(0, 1),
+        /// X gate on two logical qubits within a block.
+        xx_intrablock => sig_1_block(0, 2),
+        /// Y gate on two logical qubits within a block.
+        yy_intrablock => sig_1_block(0, 2),
+        /// Z gate on two logical qubits within a block.
+        zz_intrablock => sig_1_block(0, 2),
+        /// X gate on all but one qubit.
+        x_all_except_at => sig_1_block(0, 1),
+        /// Z gate on all but one qubit.
+        z_all_except_at => sig_1_block(0, 1),
+        /// X gate on all qubits.
+        x_all => sig_1_block(0, 0),
+        /// Y gate on all qubits.
+        y_all => sig_1_block(0, 0),
+        /// Z gate on all qubits.
+        z_all => sig_1_block(0, 0),
+        /// X gate on one qubit with Z on all others.
+        z_all_except_x_at => sig_1_block(0, 1),
+        /// Z gate on one qubit with X on all others.
+        x_all_except_z_at => sig_1_block(0, 1),
+        /// Fan-out from one qubit to all others.
+        fan_out => sig_1_block(0, 1),
+        /// Fan-in to one qubit from all others.
+        fan_in => sig_1_block(0, 1),
+        /// Rx gate.
+        rx => sig_1_block(1, 1),
+        /// Rz gate.
+        rz => sig_1_block(1, 1),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is X on every logical qubit.
+        pauli_exp_x_all => sig_1_block(1, 0),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is Y on every logical qubit.
+        pauli_exp_y_all => sig_1_block(1, 0),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is Z on every logical qubit.
+        pauli_exp_z_all => sig_1_block(1, 0),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is X on every logical qubit except `i`, where it is I.
+        pauli_exp_x_all_except_at => sig_1_block(1, 1),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is Z on every logical qubit except `i`, where it is I.
+        pauli_exp_z_all_except_at => sig_1_block(1, 1),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is X on every logical qubit except `i`, where it is Z.
+        pauli_exp_x_all_except_z_at => sig_1_block(1, 1),
+        /// Apply `exp(-i theta P / 2)`, with theta in radians.
+        /// `P` is Z on every logical qubit except `i`, where it is X.
+        pauli_exp_z_all_except_x_at => sig_1_block(1, 1),
+        /// H gate on all qubits.
+        h_all => sig_1_block(0, 0),
+        /// XXPhase gate on two logical qubits within a block.
+        xx_phase_intrablock => sig_1_block(1, 2),
+        /// YYPhase gate on two logical qubits within a block.
+        yy_phase_intrablock => sig_1_block(1, 2),
+        /// ZZPhase gate on two logical qubits within a block.
+        zz_phase_intrablock => sig_1_block(1, 2),
+        /// CX gate on two logical qubits within a block.
+        cx_intrablock => sig_1_block(0, 2),
+        /// Swap of two logical qubits within a block.
+        swap_intrablock => sig_1_block(0, 2),
+        /// XXPhase gate on one logical qubit in each of two different blocks.
+        xx_phase_interblock => sig_2q_phase(1),
+        /// YYPhase gate on one logical qubit in each of two different blocks.
+        yy_phase_interblock => sig_2q_phase(1),
+        /// ZZPhase gate on one logical qubit in each of two different blocks.
+        zz_phase_interblock => sig_2q_phase(1),
+        /// CX gate on one logical qubit in each of two different blocks.
+        cx_interblock => sig_2q_phase(0),
+        /// CX gates between all corresponding pairs of logical qubits in two blocks.
+        cx_all => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new_endo(vec_of_blocks_and_angles(2, 0)),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Prepare the all-zero state on a block.
+        alloc_zero => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(
+                    vec_of_blocks_and_angles(0, 0),
+                    vec_of_blocks_and_angles(1, 0),
+                ),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Attempt to prepare the all-zero state on a block.
+        try_alloc_zero => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(vec_of_blocks_and_angles(0, 0), vec![pre_block_tv(0)]),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Check whether pre-block is in a logical state.
+        check_pre_block => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(
+                    vec![pre_block_tv(0)],
+                    vec![option_type([block_tv(0)]).into()],
+                ),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Free a block.
+        free => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(
+                    vec_of_blocks_and_angles(1, 0),
+                    vec_of_blocks_and_angles(0, 0),
+                ),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Syndrome measurement.
+        measure_syndrome => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(
+                    vec_of_blocks_and_angles(1, 0),
+                    vec_of_blocks_and_measurements(1, 2),
+                ),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Destructive measurement of all qubits.
+        measure_all => CustomValidator::new(
+            PolyFuncTypeRV::new(
+                vec![TypeParam::max_nat_kind()],
+                FuncValueType::new(
+                    vec_of_blocks_and_angles(1, 0),
+                    vec![logical_measurement_tv(0)],
+                ),
+            ),
+            ArgsValidator,
+        )
+        .into(),
+        /// Fallible non-destructive measurement of one qubit in the X basis.
+        try_measure_one_x => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(
+                vec_of_blocks_and_ints_and_angles(1, 1, 0),
+                block_and_optional_measurement(),
+            ),
+        )
+        .into(),
+        /// Fallible non-destructive measurement of one qubit in the Z basis.
+        try_measure_one_z => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(
+                vec_of_blocks_and_ints_and_angles(1, 1, 0),
+                block_and_optional_measurement(),
+            ),
+        )
+        .into(),
+        /// Destructive measurement of one qubit in the Z basis.
+        measure_one_z => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(
+                vec_of_blocks_and_ints_and_angles(1, 1, 0),
+                vec![measurement_type(), block_tv(0)],
+            ),
+        )
+        .into(),
+        /// Allocate a dynamic logical qubit in the zero state.
+        alloc_dynq => Signature::new(vec![], vec![dynamic_logical_qubit_type()]).into(),
+        /// Try to allocate a dynamic logical qubit in the zero state.
+        try_alloc_dynq => Signature::new(
+            vec![],
+            vec![option_type(vec![dynamic_logical_qubit_type()]).into()],
+        )
+        .into(),
+        /// Free a dynamic logical qubit.
+        free_dynq => Signature::new(vec![dynamic_logical_qubit_type()], vec![]).into(),
+        /// X gate on a dynamic logical qubit.
+        x_dynq => sig_qubits_angles(1, 0),
+        /// Y gate on a dynamic logical qubit.
+        y_dynq => sig_qubits_angles(1, 0),
+        /// Z gate on a dynamic logical qubit.
+        z_dynq => sig_qubits_angles(1, 0),
+        /// Rx gate on a dynamic logical qubit.
+        rx_dynq => sig_qubits_angles(1, 1),
+        /// Rz gate on a dynamic logical qubit.
+        rz_dynq => sig_qubits_angles(1, 1),
+        /// XXPhase gate on two dynamic logical qubits.
+        xx_phase_dynq => sig_qubits_angles(2, 1),
+        /// YYPhase gate on two dynamic logical qubits.
+        yy_phase_dynq => sig_qubits_angles(2, 1),
+        /// ZZPhase gate on two dynamic logical qubits.
+        zz_phase_dynq => sig_qubits_angles(2, 1),
+        /// CX gate on two dynamic logical qubits.
+        cx_dynq => sig_qubits_angles(2, 0),
+        /// Fallible non-destructive measurement of a dynamic logical qubit in the X basis.
+        try_measure_x_dynq => sig_qubit_meas(),
+        /// Fallible non-destructive measurement of a dynamic logical qubit in the Z basis.
+        try_measure_z_dynq => sig_qubit_meas(),
+        /// Consume a dynamic logical qubit and request a Z measurement.
+        measure_z_dynq => {
+            Signature::new(vec![dynamic_logical_qubit_type()], vec![measurement_type()]).into()
+        },
+        /// Convert a block to a borrowed block to allow dynamic qubits to be borrowed.
+        borrow => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(vec![block_tv(0)], vec![borrowed_block_tv(0)]),
+        )
+        .into(),
+        /// Extraction of dynamic logical qubit from a borrowed block.
+        take => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(
+                vec![borrowed_block_tv(0), int_type(6)],
+                vec![dynamic_logical_qubit_type(), borrowed_block_tv(0)],
+            ),
+        )
+        .into(),
+        /// Return a dynamic logical qubit to its originating block.
+        put => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(
+                vec![borrowed_block_tv(0), dynamic_logical_qubit_type()],
+                vec![borrowed_block_tv(0)],
+            ),
+        )
+        .into(),
+        /// Convert a borrowed block (with all dynamic qubits returned) to a block.
+        restore => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(vec![borrowed_block_tv(0)], vec![block_tv(0)]),
+        )
+        .into(),
     }
 }
 
@@ -338,219 +398,9 @@ fn sig_qubit_meas() -> SignatureFunc {
     .into()
 }
 
-impl MakeOpDef for IcebergOpDef {
-    fn opdef_id(&self) -> OpName {
-        <&Self as Into<&'static str>>::into(self).into()
-    }
-
-    fn from_def(op_def: &OpDef) -> Result<Self, OpLoadError> {
-        try_from_name(op_def.name(), op_def.extension_id())
-    }
-
-    fn extension(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Weak<Extension> {
-        Arc::downgrade(&EXTENSION)
-    }
-
-    fn init_signature(&self, _extension_ref: &Weak<Extension>) -> SignatureFunc {
-        use IcebergOpDef::*;
-        match self {
-            x => sig_1_block(0, 1),
-            y => sig_1_block(0, 1),
-            z => sig_1_block(0, 1),
-            xx_intrablock => sig_1_block(0, 2),
-            yy_intrablock => sig_1_block(0, 2),
-            zz_intrablock => sig_1_block(0, 2),
-            x_all_except_at => sig_1_block(0, 1),
-            z_all_except_at => sig_1_block(0, 1),
-            x_all => sig_1_block(0, 0),
-            y_all => sig_1_block(0, 0),
-            z_all => sig_1_block(0, 0),
-            z_all_except_x_at => sig_1_block(0, 1),
-            x_all_except_z_at => sig_1_block(0, 1),
-            fan_out => sig_1_block(0, 1),
-            fan_in => sig_1_block(0, 1),
-            rx => sig_1_block(1, 1),
-            rz => sig_1_block(1, 1),
-            pauli_exp_x_all => sig_1_block(1, 0),
-            pauli_exp_y_all => sig_1_block(1, 0),
-            pauli_exp_z_all => sig_1_block(1, 0),
-            pauli_exp_x_all_except_at => sig_1_block(1, 1),
-            pauli_exp_z_all_except_at => sig_1_block(1, 1),
-            pauli_exp_x_all_except_z_at => sig_1_block(1, 1),
-            pauli_exp_z_all_except_x_at => sig_1_block(1, 1),
-            h_all => sig_1_block(0, 0),
-            xx_phase_intrablock => sig_1_block(1, 2),
-            yy_phase_intrablock => sig_1_block(1, 2),
-            zz_phase_intrablock => sig_1_block(1, 2),
-            cx_intrablock => sig_1_block(0, 2),
-            swap_intrablock => sig_1_block(0, 2),
-            xx_phase_interblock => sig_2q_phase(1),
-            yy_phase_interblock => sig_2q_phase(1),
-            zz_phase_interblock => sig_2q_phase(1),
-            cx_interblock => sig_2q_phase(0),
-            cx_all => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new_endo(vec_of_blocks_and_angles(2, 0)),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            alloc_zero => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new(
-                        vec_of_blocks_and_angles(0, 0),
-                        vec_of_blocks_and_angles(1, 0),
-                    ),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            try_alloc_zero => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new(vec_of_blocks_and_angles(0, 0), vec![pre_block_tv(0)]),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            check_pre_block => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new(
-                        vec![pre_block_tv(0)],
-                        vec![option_type([block_tv(0)]).into()],
-                    ),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            free => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new(
-                        vec_of_blocks_and_angles(1, 0),
-                        vec_of_blocks_and_angles(0, 0),
-                    ),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            measure_syndrome => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new(
-                        vec_of_blocks_and_angles(1, 0),
-                        vec_of_blocks_and_measurements(1, 2),
-                    ),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            measure_all => CustomValidator::new(
-                PolyFuncTypeRV::new(
-                    vec![TypeParam::max_nat_kind()],
-                    FuncValueType::new(
-                        vec_of_blocks_and_angles(1, 0),
-                        vec![logical_measurement_tv(0)],
-                    ),
-                ),
-                ArgsValidator,
-            )
-            .into(),
-            try_measure_one_x => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec_of_blocks_and_ints_and_angles(1, 1, 0),
-                    block_and_optional_measurement(),
-                ),
-            )
-            .into(),
-            try_measure_one_z => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec_of_blocks_and_ints_and_angles(1, 1, 0),
-                    block_and_optional_measurement(),
-                ),
-            )
-            .into(),
-            measure_one_z => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec_of_blocks_and_ints_and_angles(1, 1, 0),
-                    vec![measurement_type(), block_tv(0)],
-                ),
-            )
-            .into(),
-            alloc_dynq => Signature::new(vec![], vec![dynamic_logical_qubit_type()]).into(),
-            try_alloc_dynq => Signature::new(
-                vec![],
-                vec![option_type(vec![dynamic_logical_qubit_type()]).into()],
-            )
-            .into(),
-            free_dynq => Signature::new(vec![dynamic_logical_qubit_type()], vec![]).into(),
-            x_dynq => sig_qubits_angles(1, 0),
-            y_dynq => sig_qubits_angles(1, 0),
-            z_dynq => sig_qubits_angles(1, 0),
-            rx_dynq => sig_qubits_angles(1, 1),
-            rz_dynq => sig_qubits_angles(1, 1),
-            xx_phase_dynq => sig_qubits_angles(2, 1),
-            yy_phase_dynq => sig_qubits_angles(2, 1),
-            zz_phase_dynq => sig_qubits_angles(2, 1),
-            cx_dynq => sig_qubits_angles(2, 0),
-            try_measure_x_dynq => sig_qubit_meas(),
-            try_measure_z_dynq => sig_qubit_meas(),
-            measure_z_dynq => {
-                Signature::new(vec![dynamic_logical_qubit_type()], vec![measurement_type()]).into()
-            }
-            borrow => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(vec![block_tv(0)], vec![borrowed_block_tv(0)]),
-            )
-            .into(),
-            take => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec![borrowed_block_tv(0), int_type(6)],
-                    vec![dynamic_logical_qubit_type(), borrowed_block_tv(0)],
-                ),
-            )
-            .into(),
-            put => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec![borrowed_block_tv(0), dynamic_logical_qubit_type()],
-                    vec![borrowed_block_tv(0)],
-                ),
-            )
-            .into(),
-            restore => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(vec![borrowed_block_tv(0)], vec![block_tv(0)]),
-            )
-            .into(),
-        }
-    }
-
-    fn description(&self) -> String {
-        self.get_variant_docs().into()
-    }
-}
-
-/// Extension for logical Iceberg operations.
-pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
-    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
-        IcebergOpDef::load_all_ops(extension, extension_ref).unwrap();
-    })
-});
-
 #[cfg(test)]
 mod tests {
+    use hugr::extension::simple_op::{HasConcrete, MakeExtensionOp, MakeRegisteredOp};
     use strum::IntoEnumIterator;
 
     use hugr::extension::prelude::UnwrapBuilder;

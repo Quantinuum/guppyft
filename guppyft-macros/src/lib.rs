@@ -25,7 +25,14 @@ use quote::quote;
 #[proc_macro]
 pub fn op_extension(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
     let input = syn::parse_macro_input!(input as syn::ExprMatch);
-    let stream = impl_op_extension(&input).unwrap_or_else(syn::Error::into_compile_error);
+    let stream = impl_op_extension(&input, true).unwrap_or_else(syn::Error::into_compile_error);
+    proc_macro::TokenStream::from(stream)
+}
+
+#[proc_macro]
+pub fn op_extension_no_args(input: proc_macro::TokenStream) -> proc_macro::TokenStream {
+    let input = syn::parse_macro_input!(input as syn::ExprMatch);
+    let stream = impl_op_extension(&input, false).unwrap_or_else(syn::Error::into_compile_error);
     proc_macro::TokenStream::from(stream)
 }
 
@@ -35,7 +42,7 @@ struct Op<'syn> {
     sig_expr: &'syn syn::Expr,
 }
 
-fn impl_op_extension(ast: &syn::ExprMatch) -> syn::Result<proc_macro2::TokenStream> {
+fn impl_op_extension(ast: &syn::ExprMatch, args: bool) -> syn::Result<proc_macro2::TokenStream> {
     let ops = ast
         .arms
         .iter()
@@ -65,6 +72,44 @@ fn impl_op_extension(ast: &syn::ExprMatch) -> syn::Result<proc_macro2::TokenStre
         &format!("Concrete{}", quote!(#extension_name)),
         syn::spanned::Spanned::span(&ast.expr),
     );
+    let concrete_op_args_def = if args {
+        quote!(
+            /// Complete type arguments in the order expected by the operation definition.
+            pub args: Vec<TypeArg>,
+        )
+    } else {
+        quote!()
+    };
+    let instantiate_impl = if args {
+        quote!(
+            fn instantiate(
+                &self,
+                type_args: &[TypeArg],
+            ) -> Result<Self::Concrete, hugr::extension::simple_op::OpLoadError> {
+                Ok(Self::Concrete {
+                    def: *self,
+                    args: type_args.to_vec(),
+                })
+            }
+        )
+    } else {
+        quote!(
+            fn instantiate(
+                &self,
+                type_args: &[TypeArg],
+            ) -> Result<Self::Concrete, hugr::extension::simple_op::OpLoadError> {
+                if !type_args.is_empty() {
+                    return Err(hugr::extension::SignatureError::InvalidTypeArgs.into());
+                }
+                Ok(Self::Concrete { def: *self })
+            }
+        )
+    };
+    let make_ext_op_type_args_impl = if args {
+        quote!(self.args.clone())
+    } else {
+        quote!(vec![])
+    };
 
     let signatures = ops
         .iter()
@@ -84,67 +129,63 @@ fn impl_op_extension(ast: &syn::ExprMatch) -> syn::Result<proc_macro2::TokenStre
         pub struct #concrete_op_ident {
             /// The kind of operation.
             pub def: #op_def_ident,
+            #concrete_op_args_def
         }
 
-        impl HasConcrete for #op_def_ident {
+        impl hugr::extension::simple_op::HasConcrete for #op_def_ident {
             type Concrete = #concrete_op_ident;
 
-            fn instantiate(&self, args: &[TypeArg]) -> Result<Self::Concrete, OpLoadError> {
-                if !args.is_empty() {
-                    return Err(SignatureError::InvalidTypeArgs.into());
-                }
-                Ok(Self::Concrete { def: *self })
-            }
+            #instantiate_impl
         }
 
-        impl HasDef for #concrete_op_ident {
+        impl hugr::extension::simple_op::HasDef for #concrete_op_ident {
             type Def = #op_def_ident;
         }
 
-        impl MakeExtensionOp for #concrete_op_ident {
-            fn op_id(&self) -> OpName {
+        impl hugr::extension::simple_op::MakeExtensionOp for #concrete_op_ident {
+            fn op_id(&self) -> hugr::ops::OpName {
                 self.def.opdef_id()
             }
 
-            fn from_extension_op(ext_op: &ExtensionOp) -> Result<Self, OpLoadError> {
+            fn from_extension_op(ext_op: &hugr::ops::ExtensionOp) -> Result<Self, hugr::extension::simple_op::OpLoadError> {
                 let def = #op_def_ident::from_def(ext_op.def())?;
-                def.instantiate(ext_op.args())
+                hugr::extension::simple_op::HasConcrete::instantiate(&def, ext_op.args())
             }
 
             fn type_args(&self) -> Vec<TypeArg> {
-                vec![]
+                #make_ext_op_type_args_impl
             }
         }
 
-        impl MakeRegisteredOp for #concrete_op_ident {
-            fn extension_id(&self) -> ExtensionId {
+        impl hugr::extension::simple_op::MakeRegisteredOp for #concrete_op_ident {
+            fn extension_id(&self) -> hugr::extension::ExtensionId {
                 EXTENSION_ID.clone()
             }
 
-            fn extension_ref(&self) -> Arc<Extension> {
+            fn extension_ref(&self) -> std::sync::Arc<hugr::Extension> {
                 EXTENSION.clone()
             }
         }
 
 
-        impl MakeOpDef for #op_def_ident {
-            fn opdef_id(&self) -> OpName {
+        impl hugr::extension::simple_op::MakeOpDef for #op_def_ident {
+            fn opdef_id(&self) -> hugr::ops::OpName {
                 <&Self as Into<&'static str>>::into(self).into()
             }
 
-            fn from_def(op_def: &OpDef) -> Result<Self, OpLoadError> {
-                try_from_name(op_def.name(), op_def.extension_id())
+            fn from_def(op_def: &hugr::extension::OpDef) -> Result<Self, hugr::extension::simple_op::OpLoadError> {
+                hugr::extension::simple_op::try_from_name(op_def.name(), op_def.extension_id())
             }
 
-            fn extension(&self) -> ExtensionId {
+            fn extension(&self) -> hugr::extension::ExtensionId {
                 EXTENSION_ID.clone()
             }
 
-            fn extension_ref(&self) -> Weak<Extension> {
-                Arc::downgrade(&EXTENSION)
+            fn extension_ref(&self) -> std::sync::Weak<hugr::Extension> {
+                std::sync::Arc::downgrade(&EXTENSION)
             }
 
-            fn init_signature(&self, _extension_ref: &Weak<Extension>) -> SignatureFunc {
+            fn init_signature(&self, _extension_ref: &std::sync::Weak<hugr::Extension>) -> hugr::extension::SignatureFunc {
                 use #op_def_ident::*;
                 match self {
                     #(#signatures,)*
@@ -152,7 +193,7 @@ fn impl_op_extension(ast: &syn::ExprMatch) -> syn::Result<proc_macro2::TokenStre
             }
 
             fn description(&self) -> String {
-                self.get_variant_docs().into()
+                documented::DocumentedVariants::get_variant_docs(self).into()
             }
         }
     };
@@ -185,7 +226,7 @@ fn generate_op_def(
     let generated = quote! {
         #(#attrs)*
         #[derive(
-            Clone, Copy, Debug, DocumentedVariants, Hash, PartialEq, Eq, EnumIter, IntoStaticStr, EnumString,
+            Clone, Copy, Debug, documented::DocumentedVariants, Hash, PartialEq, Eq, strum::EnumIter, strum::IntoStaticStr, strum::EnumString,
         )]
         #[expect(non_camel_case_types)]
         #[non_exhaustive]

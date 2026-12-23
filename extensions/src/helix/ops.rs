@@ -3,26 +3,17 @@
 //! Gates (and T/Tdg injection) have ideal logical semantics, including any
 //! required Pauli-frame corrections. Addressable operations take runtime
 //! logical indices (0 or 1); invalid indices cause a runtime panic.
-use std::sync::{Arc, LazyLock, Weak};
+use std::sync::{Arc, LazyLock};
 
-use documented::DocumentedVariants;
 use hugr::{
     Extension,
-    extension::{
-        ExtensionId, OpDef, SignatureError, SignatureFunc,
-        simple_op::{
-            HasConcrete, HasDef, MakeExtensionOp, MakeOpDef, MakeRegisteredOp, OpLoadError,
-            try_from_name,
-        },
-    },
-    ops::{ExtensionOp, OpName},
+    extension::{ExtensionId, SignatureFunc, simple_op::MakeOpDef},
     std_extensions::arithmetic::int_types::int_type,
     types::{Signature, TypeArg},
 };
 
 use super::types::{block_type, t_state_type};
 use crate::std::types::logical_measurement_type;
-use strum::{EnumIter, EnumString, IntoStaticStr};
 
 /// The extension identifier.
 pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.helix.ops");
@@ -44,7 +35,7 @@ fn sig_blocks(n_in: usize, n_out: usize, n_indices: usize) -> SignatureFunc {
     Signature::new(inputs, vec![block_type(); n_out]).into()
 }
 
-guppyft_macros::op_extension! {
+guppyft_macros::op_extension_no_args! {
     /// Logical Helix operations.
     match HelixOp {
         /// Prepare the all-zero state on a block.
@@ -99,6 +90,7 @@ guppyft_macros::op_extension! {
 mod tests {
     use super::*;
     use crate::helix::types::EXTENSION as types_extension;
+    use hugr::extension::simple_op::{HasConcrete, MakeExtensionOp, MakeRegisteredOp};
     use hugr::{
         HugrView,
         builder::{Dataflow, DataflowSubContainer, HugrBuilder, ModuleBuilder},

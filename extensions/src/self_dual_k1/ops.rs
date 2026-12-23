@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, LazyLock};
 
+use hugr::types::Type;
 use hugr::{
     Extension,
-    extension::ExtensionId,
+    extension::{ExtensionId, SignatureFunc, simple_op::MakeOpDef},
     types::{FuncValueType, PolyFuncTypeRV, TypeArg, type_param::TypeParam},
 };
-
 use tket::extension::rotation::rotation_type;
 
 use super::types::{block_type, syndrome_type};
@@ -20,86 +20,71 @@ pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 
 /// Extension for logical self-dual CSS code operations, parametrized by `n` and `d`.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
-    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
-        let nat = TypeParam::max_nat_kind();
-        let n = TypeArg::new_var_use(0, nat.clone());
-        let d = TypeArg::new_var_use(1, nat.clone());
-        let block = block_type(n.clone(), d);
-        let syndrome = syndrome_type(n);
-        let one_block = FuncValueType::new_endo(vec![block.clone()]);
-        let two_blocks = FuncValueType::new_endo(vec![block.clone(), block.clone()]);
-        let inject = FuncValueType::new(vec![block.clone(), block.clone()], vec![block.clone()]);
-        let operations = [
-            (
-                "prep_zero",
-                "Prepare a block in the logical zero state.",
-                FuncValueType::new(vec![], vec![block.clone()]),
-            ),
-            (
-                "free",
-                "Free a logical block.",
-                FuncValueType::new(vec![block.clone()], vec![]),
-            ),
-            (
-                "measure_syndrome",
-                "Measure the syndrome of a block without consuming it.",
-                FuncValueType::new(vec![block.clone()], vec![block.clone(), syndrome.clone()]),
-            ),
-            (
-                "decode_syndrome",
-                "Submit the syndrome to the decoder and update the code block accordingly.",
-                FuncValueType::new(vec![block.clone(), syndrome], vec![block.clone()]),
-            ),
-            ("x", "Apply a logical X gate.", one_block.clone()),
-            ("y", "Apply a logical Y gate.", one_block.clone()),
-            ("z", "Apply a logical Z gate.", one_block.clone()),
-            ("h", "Apply a logical H gate.", one_block.clone()),
-            ("s", "Apply a logical S gate.", one_block.clone()),
-            ("sdg", "Apply a logical S dagger gate.", one_block),
-            (
-                "rz",
-                "Apply a logical Z rotation.",
-                FuncValueType::new(vec![block.clone(), rotation_type()], vec![block.clone()]),
-            ),
-            (
-                "cx",
-                "Apply a logical CX gate from the first block to the second.",
-                two_blocks.clone(),
-            ),
-            ("cz", "Apply a logical CZ gate.", two_blocks),
-            (
-                "prep_tplus",
-                "Prepare a block in the logical T|+> state.",
-                FuncValueType::new(vec![], vec![block.clone()]),
-            ),
-            (
-                "inject_t",
-                "Apply T to the first block, consuming the second block in the T|+> state.",
-                inject.clone(),
-            ),
-            (
-                "inject_tdg",
-                "Apply T dagger to the first block, consuming the second block in the T|+> state.",
-                inject,
-            ),
-            (
-                "measure_z",
-                "Consume a block and measure its logical qubit in the Z basis.",
-                FuncValueType::new(vec![block], vec![logical_measurement_type(1)]),
-            ),
-        ];
-        for (name, description, signature) in operations {
-            extension
-                .add_op(
-                    name.into(),
-                    description.to_owned(),
-                    PolyFuncTypeRV::new(vec![nat.clone(); 2], signature),
-                    extension_ref,
-                )
-                .unwrap();
-        }
-    })
+    Extension::new_arc(
+        crate::toy_k2::ops::EXTENSION_ID,
+        crate::toy_k2::ops::VERSION,
+        |extension, extension_ref| {
+            SelfDualK1OpDef::load_all_ops(extension, extension_ref).unwrap();
+        },
+    )
 });
+
+guppyft_macros::op_extension_no_args! {
+    /// Logical self-dual CSS code operations, parametrized by `n` and `d`.
+    match SelfDualK1Op {
+        /// Prepare a block in the logical zero state.
+        prep_zero => two_param_sig(FuncValueType::new(vec![], vec![arg_block()])),
+        /// Free a logical block.
+        free => two_param_sig(FuncValueType::new(vec![arg_block()], vec![])),
+        /// Measure the syndrome of a block without consuming it.
+        measure_syndrome => two_param_sig(FuncValueType::new(vec![arg_block()], vec![arg_block(), arg_syndrome()])),
+        /// Submit the syndrome to the decoder and update the code block accordingly.
+        decode_syndrome => two_param_sig(FuncValueType::new(vec![arg_block(), arg_syndrome()], vec![arg_block()])),
+        /// Apply a logical X gate.
+        x => two_param_sig(FuncValueType::new_endo(vec![arg_block()])),
+        /// Apply a logical Y gate.
+        y => two_param_sig(FuncValueType::new_endo(vec![arg_block()])),
+        /// Apply a logical Z gate.
+        z => two_param_sig(FuncValueType::new_endo(vec![arg_block()])),
+        /// Apply a logical H gate.
+        h => two_param_sig(FuncValueType::new_endo(vec![arg_block()])),
+        /// Apply a logical S gate.
+        s => two_param_sig(FuncValueType::new_endo(vec![arg_block()])),
+        /// Apply a logical S dagger gate.
+        sdg => two_param_sig(FuncValueType::new_endo(vec![arg_block()])),
+        /// Apply a logical Z rotation.
+        rz => two_param_sig(FuncValueType::new(vec![arg_block(), rotation_type()], vec![arg_block()])),
+        /// Apply a logical CX gate from the first block to the second.
+        cx => two_param_sig(FuncValueType::new_endo(vec![arg_block(), arg_block()])),
+        /// Apply a logical CZ gate.
+        cz => two_param_sig(FuncValueType::new_endo(vec![arg_block(), arg_block()])),
+        /// Prepare a block in the logical T|+> state.
+        prep_tplus => two_param_sig(FuncValueType::new(vec![], vec![arg_block()])),
+        /// Apply T to the first block, consuming the second block in the T|+> state.
+        inject_t => two_param_sig(FuncValueType::new(vec![arg_block(), arg_block()], vec![arg_block()])),
+        /// Apply T dagger to the first block, consuming the second block in the T|+> state.
+        inject_tdg => two_param_sig(FuncValueType::new(vec![arg_block(), arg_block()], vec![arg_block()])),
+        /// Consume a block and measure its logical qubit in the Z basis.
+        measure_z => two_param_sig(FuncValueType::new(vec![arg_block()], vec![logical_measurement_type(1)])),
+    }
+}
+
+fn two_param_sig(sig: FuncValueType) -> SignatureFunc {
+    PolyFuncTypeRV::new(vec![TypeParam::max_nat_kind(); 2], sig).into()
+}
+
+/// A block type with two type arguments `n` and `d`.
+fn arg_block() -> Type {
+    block_type(
+        TypeArg::new_var_use(0, TypeParam::max_nat_kind()),
+        TypeArg::new_var_use(1, TypeParam::max_nat_kind()),
+    )
+}
+
+/// A syndrome type with a type arguments `n`.
+fn arg_syndrome() -> Type {
+    syndrome_type(TypeArg::new_var_use(0, TypeParam::max_nat_kind()))
+}
 
 #[cfg(test)]
 mod tests {

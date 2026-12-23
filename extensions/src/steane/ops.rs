@@ -1,23 +1,14 @@
 //! Extension providing logical operations on Steane codeblocks.
 
-use std::sync::{Arc, LazyLock, Weak};
+use std::sync::{Arc, LazyLock};
 
 use crate::steane::types::{logical_measurement_type, logical_qubit_type};
-use documented::DocumentedVariants;
 use hugr::extension::prelude::bool_t;
 use hugr::{
     Extension,
-    extension::{
-        ExtensionId, OpDef, SignatureFunc,
-        simple_op::{
-            HasConcrete, HasDef, MakeExtensionOp, MakeOpDef, MakeRegisteredOp, OpLoadError,
-            try_from_name,
-        },
-    },
-    ops::{ExtensionOp, OpName},
+    extension::{ExtensionId, SignatureFunc, simple_op::MakeOpDef},
     types::{FuncValueType, Signature, TypeArg},
 };
-use strum::{EnumIter, EnumString, IntoStaticStr};
 use tket::extension::rotation::rotation_type;
 
 /// The extension identifier.
@@ -25,91 +16,61 @@ pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.steane
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 2, 3);
 
-/// Logical Steane operations.
-#[derive(
-    Clone, Copy, Debug, DocumentedVariants, Hash, PartialEq, Eq, EnumIter, IntoStaticStr, EnumString,
-)]
-#[expect(non_camel_case_types)]
-#[non_exhaustive]
-pub enum SteaneOpDef {
-    /// Prepare a logical zero state.
-    prep_zero,
-    /// Free a qubit.
-    free,
-    /// Destructive measurement of a logical qubit in the Z basis.
-    measure_z,
-    /// Decode
-    decode,
-    /// Perform a QEC cycle on logical qubit
-    qec_cycle,
-    /// X gate.
-    x,
-    /// Y gate.
-    y,
-    /// Z gate.
-    z,
-    /// H gate.
-    h,
-    /// S gate.
-    s,
-    /// S dagger gate.
-    sdg,
-    /// Rz gate
-    rz,
-    /// Prepare a magic state that can be used to produce T-like states (T and Tdg).
-    prep_t_state,
-    /// Perform a T gate by injecting a magic state.
-    inject_t,
-    /// Perform a Tdg gate by injecting a magic state.
-    inject_tdg,
-    /// CX gate.
-    cx,
-    /// CZ gate.
-    cz,
-    /// Swap of two qubits.
-    swap,
-}
+/// Extension for logical Steane operations.
+pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
+    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
+        SteaneOpDef::load_all_ops(extension, extension_ref).unwrap();
+    })
+});
 
-/// Concrete Steane logical operation.
-pub struct ConcreteSteaneOp {
-    /// The kind of operation.
-    pub def: SteaneOpDef,
-}
-
-impl HasConcrete for SteaneOpDef {
-    type Concrete = ConcreteSteaneOp;
-
-    fn instantiate(&self, _args: &[TypeArg]) -> Result<Self::Concrete, OpLoadError> {
-        Ok(ConcreteSteaneOp { def: *self })
-    }
-}
-
-impl HasDef for ConcreteSteaneOp {
-    type Def = SteaneOpDef;
-}
-
-impl MakeExtensionOp for ConcreteSteaneOp {
-    fn op_id(&self) -> OpName {
-        self.def.opdef_id()
-    }
-
-    fn from_extension_op(ext_op: &ExtensionOp) -> Result<Self, OpLoadError> {
-        let def = SteaneOpDef::from_def(ext_op.def())?;
-        def.instantiate(ext_op.args())
-    }
-
-    fn type_args(&self) -> Vec<TypeArg> {
-        vec![]
-    }
-}
-
-impl MakeRegisteredOp for ConcreteSteaneOp {
-    fn extension_id(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Arc<Extension> {
-        EXTENSION.clone()
+guppyft_macros::op_extension_no_args! {
+    /// Logical Steane operations.
+    match SteaneOp {
+        /// Prepare a logical zero state.
+        prep_zero => sig_qubits(0, 1),
+        /// Free a qubit.
+        free => sig_qubits(1, 0),
+        /// Destructive measurement of a logical qubit in the Z basis.
+        measure_z => {
+            FuncValueType::new(vec![logical_qubit_type()], vec![logical_measurement_type()])
+            .into()
+        }
+        /// Decode
+        decode => FuncValueType::new(vec![logical_measurement_type()], vec![bool_t()]).into(),
+        /// Perform a QEC cycle on logical qubit
+        qec_cycle => {
+            FuncValueType::new(vec![logical_qubit_type()], vec![logical_qubit_type()]).into()
+        }
+        /// X gate.
+        x => sig_qubits(1, 1),
+        /// Y gate.
+        y => sig_qubits(1, 1),
+        /// Z gate.
+        z => sig_qubits(1, 1),
+        /// H gate.
+        h => sig_qubits(1, 1),
+        /// S gate.
+        s => sig_qubits(1, 1),
+        /// S dagger gate.
+        sdg => sig_qubits(1, 1),
+        /// Rz gate
+        rz => FuncValueType::new(
+            vec![logical_qubit_type(), rotation_type()],
+            [logical_qubit_type()],
+        )
+        .into(),
+        /// Prepare a magic state that can be used to produce T-like states (T and Tdg).
+        prep_t_state => sig_qubits(0, 1),
+        /// Perform a T gate by injecting a magic state.
+        inject_t => sig_qubits(2, 1),
+        /// Perform a Tdg gate by injecting a magic state.
+        inject_tdg => sig_qubits(2, 1),
+        /// CX gate.
+        cx => sig_qubits(2, 2),
+        /// CZ gate.
+        cz => sig_qubits(2, 2),
+        /// Swap of two qubits.
+        swap => sig_qubits(2, 2),
     }
 }
 
@@ -130,72 +91,11 @@ fn sig_qubits(n_qubits_in: usize, n_qubits_out: usize) -> SignatureFunc {
     .into()
 }
 
-impl MakeOpDef for SteaneOpDef {
-    fn opdef_id(&self) -> OpName {
-        <&Self as Into<&'static str>>::into(self).into()
-    }
-
-    fn from_def(op_def: &OpDef) -> Result<Self, OpLoadError> {
-        try_from_name(op_def.name(), op_def.extension_id())
-    }
-
-    fn extension(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Weak<Extension> {
-        Arc::downgrade(&EXTENSION)
-    }
-
-    fn init_signature(&self, _extension_ref: &Weak<Extension>) -> SignatureFunc {
-        use SteaneOpDef::*;
-        match self {
-            prep_zero => sig_qubits(0, 1),
-            free => sig_qubits(1, 0),
-            measure_z => {
-                FuncValueType::new(vec![logical_qubit_type()], vec![logical_measurement_type()])
-                    .into()
-            }
-            decode => FuncValueType::new(vec![logical_measurement_type()], vec![bool_t()]).into(),
-            qec_cycle => {
-                FuncValueType::new(vec![logical_qubit_type()], vec![logical_qubit_type()]).into()
-            }
-            x => sig_qubits(1, 1),
-            y => sig_qubits(1, 1),
-            z => sig_qubits(1, 1),
-            h => sig_qubits(1, 1),
-            s => sig_qubits(1, 1),
-            sdg => sig_qubits(1, 1),
-            rz => FuncValueType::new(
-                vec![logical_qubit_type(), rotation_type()],
-                [logical_qubit_type()],
-            )
-            .into(),
-            prep_t_state => sig_qubits(0, 1),
-            inject_t => sig_qubits(2, 1),
-            inject_tdg => sig_qubits(2, 1),
-            cx => sig_qubits(2, 2),
-            cz => sig_qubits(2, 2),
-            swap => sig_qubits(2, 2),
-        }
-    }
-
-    fn description(&self) -> String {
-        self.get_variant_docs().into()
-    }
-}
-
-/// Extension for logical Steane operations.
-pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
-    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
-        SteaneOpDef::load_all_ops(extension, extension_ref).unwrap();
-    })
-});
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::steane::types::EXTENSION as types_extension;
+    use hugr::extension::simple_op::MakeRegisteredOp;
     use hugr::{
         HugrView,
         builder::{Dataflow, DataflowSubContainer, HugrBuilder, ModuleBuilder},
