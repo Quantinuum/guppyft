@@ -7,11 +7,97 @@ from guppylang.emulator import EmulatorBuilder
 from guppylang.std.angles import angle
 from guppylang.std.platform import output
 from guppylang.std.quantum import h, measure, qubit, rz
-from hugr import Hugr
+from hugr import Hugr, tys
 from hugr.build import Module
+from hugr.ops import FuncDefn
+from hugr.package import Package
 from hugr.std import _std_extensions
+from tket.extensions import measurement
 
-from guppyft.encode import ReplacementCompiler
+from guppyft.encode import ExplicitTyReplacement, ReplacementCompiler
+from guppyft.extensions import self_dual_k1_types
+
+
+def _identity(inputs: list[tys.Type]) -> Package:
+    module = Module()
+    identity = module.define_function("identity", inputs, inputs)
+    identity.set_outputs(*identity.inputs())
+    module.hugr.entrypoint = identity.parent_node
+    return module.hugr.to_package()
+
+
+def test_explicit_ty_replacement() -> None:
+    pkg = _identity([tys.Qubit, measurement.measurement_t])
+    block = self_dual_k1_types.block(19, 5)
+    readout = tys.Tuple(measurement.measurement_t, tys.Bool)
+    replacements = (
+        ExplicitTyReplacement(tys.Qubit, block),
+        ExplicitTyReplacement(measurement.measurement_t, readout),
+    )
+
+    compiler = ReplacementCompiler(
+        op_replacements={}, explicit_ty_replacements=replacements
+    )
+    [compiled] = compiler.compile(pkg).modules
+    entrypoint = compiled.entrypoint_op()
+    assert isinstance(entrypoint, FuncDefn)
+    assert entrypoint.inputs == entrypoint.outputs == [block, readout]
+
+
+@pytest.mark.parametrize(
+    ("named_target", "explicit_target"),
+    [("qubit", tys.Qubit), ("qubit", tys.Bool), ("missing", tys.Bool)],
+)
+def test_duplicate_named_and_explicit_source(
+    named_target: str, explicit_target: tys.Type
+) -> None:
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        ty_replacements={("prelude", "qubit"): ("prelude", named_target)},
+        explicit_ty_replacements=[ExplicitTyReplacement(tys.Qubit, explicit_target)],
+    )
+    with pytest.raises(ValueError, match="both a named and an explicit replacement"):
+        compiler.compile(_identity([tys.Qubit]))
+
+
+@pytest.mark.parametrize("second_target", [tys.Bool, measurement.measurement_t])
+def test_duplicate_explicit_source(second_target: tys.Type) -> None:
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        explicit_ty_replacements=[
+            ExplicitTyReplacement(tys.Qubit, tys.Bool),
+            ExplicitTyReplacement(tys.Qubit, second_target),
+        ],
+    )
+    with pytest.raises(ValueError, match="Duplicate explicit type replacement"):
+        compiler.compile(_identity([tys.Qubit]))
+
+
+def test_explicit_replacement_matches_type_arguments() -> None:
+    source = self_dual_k1_types.block(19, 5)
+    other = self_dual_k1_types.block(7, 3)
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        explicit_ty_replacements=[ExplicitTyReplacement(source, tys.Qubit)],
+    )
+    [compiled] = compiler.compile(_identity([source, other])).modules
+    entrypoint = compiled.entrypoint_op()
+    assert isinstance(entrypoint, FuncDefn)
+    assert entrypoint.inputs == entrypoint.outputs == [tys.Qubit, other]
+
+
+def test_named_replacement_recurses_into_explicit_replacement() -> None:
+    measurement_ty = measurement.measurement_t
+    readout = tys.Tuple(measurement_ty, tys.Bool)
+    compiler = ReplacementCompiler(
+        op_replacements={},
+        ty_replacements={("prelude", "qubit"): ("tket.measurement", "Measurement")},
+        explicit_ty_replacements=[ExplicitTyReplacement(measurement_ty, readout)],
+    )
+    [compiled] = compiler.compile(_identity([tys.Qubit, measurement_ty])).modules
+    entrypoint = compiled.entrypoint_op()
+    assert isinstance(entrypoint, FuncDefn)
+    assert entrypoint.inputs == entrypoint.outputs == [readout, readout]
 
 
 def _wrap_func(func: GuppyFunctionDefinition[[qubit], None]) -> Hugr[Any]:
