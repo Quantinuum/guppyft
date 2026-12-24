@@ -712,6 +712,7 @@ dependencies = [
  "anyhow",
  "clap",
  "documented",
+ "guppyft-macros",
  "hugr",
  "hugr-cli",
  "semver",
@@ -811,6 +812,15 @@ dependencies = [
  "itertools 0.16.0",
  "pyo3",
  "tket",
+]
+
+[[package]]
+name = "guppyft-macros"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
 ]
 
 [[package]]

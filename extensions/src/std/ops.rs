@@ -1,135 +1,20 @@
 //! Extension providing standard ops for guppyft
 
 use crate::std::types::logical_measurement_tv;
-use documented::DocumentedVariants;
 use hugr::Extension;
+use hugr::extension::ExtensionId;
 use hugr::extension::prelude::bool_t;
-use hugr::extension::simple_op::{
-    HasConcrete, MakeExtensionOp, MakeOpDef, MakeRegisteredOp, OpLoadError, try_from_name,
-};
-use hugr::extension::{ExtensionId, OpDef, SignatureError, SignatureFunc};
-use hugr::ops::{ExtensionOp, OpName};
+use hugr::extension::simple_op::MakeOpDef;
 use hugr::std_extensions::collections::array::ArrayKind;
 use hugr::std_extensions::collections::borrow_array::BorrowArray;
-use hugr::types::type_param::{TermKindError, TypeParam};
+use hugr::types::type_param::TypeParam;
 use hugr::types::{FuncValueType, PolyFuncTypeRV, TypeArg};
-use std::sync::{Arc, LazyLock, Weak};
-use strum::{EnumIter, EnumString, IntoStaticStr};
+use std::sync::{Arc, LazyLock};
 
 /// The extension identifier.
 pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.std.ops");
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
-
-#[derive(
-    Clone, Copy, Debug, DocumentedVariants, Hash, PartialEq, Eq, EnumIter, IntoStaticStr, EnumString,
-)]
-#[expect(non_camel_case_types)]
-#[non_exhaustive]
-pub enum StdOpDef {
-    /// decode measurement.
-    decode,
-}
-
-impl MakeOpDef for StdOpDef {
-    fn opdef_id(&self) -> OpName {
-        <&Self as Into<&'static str>>::into(self).into()
-    }
-
-    fn from_def(op_def: &OpDef) -> Result<Self, OpLoadError> {
-        try_from_name(op_def.name(), op_def.extension_id())
-    }
-
-    fn extension(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Weak<Extension> {
-        Arc::downgrade(&EXTENSION)
-    }
-
-    fn init_signature(&self, _extension_ref: &Weak<Extension>) -> SignatureFunc {
-        use StdOpDef::*;
-        match self {
-            decode => PolyFuncTypeRV::new(
-                vec![TypeParam::max_nat_kind()],
-                FuncValueType::new(
-                    vec![logical_measurement_tv(0)],
-                    vec![
-                        BorrowArray::ty_parametric(
-                            TypeArg::new_var_use(0, TypeParam::max_nat_kind()),
-                            bool_t(),
-                        )
-                        .unwrap(),
-                    ],
-                ),
-            )
-            .into(),
-        }
-    }
-
-    fn description(&self) -> String {
-        self.get_variant_docs().into()
-    }
-}
-
-#[derive(Debug)]
-/// Concrete instantiations of operations in the `guppyft.std.ops` extension.
-pub enum StdOp {
-    Decode { k: TypeArg },
-}
-
-impl MakeExtensionOp for StdOp {
-    fn op_id(&self) -> OpName {
-        match self {
-            Self::Decode { .. } => StdOpDef::decode.opdef_id(),
-        }
-    }
-
-    fn from_extension_op(ext_op: &ExtensionOp) -> Result<Self, OpLoadError>
-    where
-        Self: Sized,
-    {
-        StdOpDef::from_def(ext_op.def())?.instantiate(ext_op.args())
-    }
-
-    fn type_args(&self) -> Vec<TypeArg> {
-        match self {
-            Self::Decode { k } => {
-                vec![k.clone()]
-            }
-        }
-    }
-}
-
-impl HasConcrete for StdOpDef {
-    type Concrete = StdOp;
-
-    fn instantiate(&self, type_args: &[TypeArg]) -> Result<Self::Concrete, OpLoadError> {
-        match self {
-            Self::decode => {
-                let [k_arg] = type_args else {
-                    Err(SignatureError::from(TermKindError::WrongNumberArgs(
-                        type_args.len(),
-                        1,
-                    )))?
-                };
-
-                Ok(StdOp::Decode { k: k_arg.clone() })
-            }
-        }
-    }
-}
-
-impl MakeRegisteredOp for StdOp {
-    fn extension_id(&self) -> ExtensionId {
-        EXTENSION_ID
-    }
-
-    fn extension_ref(&self) -> Arc<Extension> {
-        EXTENSION.clone()
-    }
-}
 
 /// Extension for guppyft.std operations.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
@@ -138,12 +23,34 @@ pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
     })
 });
 
+guppyft_macros::op_extension! {
+    /// Standard operations
+    match StdOp {
+        /// decode measurement.
+        decode => PolyFuncTypeRV::new(
+            vec![TypeParam::max_nat_kind()],
+            FuncValueType::new(
+                vec![logical_measurement_tv(0)],
+                vec![
+                    BorrowArray::ty_parametric(
+                        TypeArg::new_var_use(0, TypeParam::max_nat_kind()),
+                        bool_t(),
+                    )
+                    .unwrap(),
+                ],
+            ),
+        )
+        .into(),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::std::types::logical_measurement_type;
     use hugr::HugrView;
     use hugr::builder::{Dataflow, DataflowSubContainer, HugrBuilder, ModuleBuilder};
+    use hugr::extension::simple_op::{HasConcrete, MakeRegisteredOp};
     use hugr::ops::DataflowOpTrait;
     use hugr::types::Signature;
 

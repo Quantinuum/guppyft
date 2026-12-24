@@ -2,137 +2,124 @@ use crate::toy_k2::types::{
     block_measurement_type, block_type, borrowed_block_type, dynamic_qubit_type,
     qubit_measurement_type,
 };
-use documented::DocumentedVariants;
 use hugr::Extension;
 use hugr::extension::prelude::bool_t;
-use hugr::extension::simple_op::{
-    HasConcrete, HasDef, MakeExtensionOp, MakeOpDef, MakeRegisteredOp, OpLoadError, try_from_name,
-};
-use hugr::extension::{ExtensionId, OpDef, SignatureFunc};
-use hugr::ops::{ExtensionOp, OpName};
+use hugr::extension::{ExtensionId, SignatureFunc, simple_op::MakeOpDef};
 use hugr::std_extensions::arithmetic::int_types::int_type;
 use hugr::types::{FuncValueType, Signature, TypeArg};
-use std::sync::{Arc, LazyLock, Weak};
-use strum::{EnumIter, EnumString, IntoStaticStr};
+use std::sync::{Arc, LazyLock};
 
 /// The extension identifier.
 pub const EXTENSION_ID: ExtensionId = ExtensionId::new_unchecked("guppyft.toy_k2.ops");
 /// Extension version.
 pub const VERSION: semver::Version = semver::Version::new(0, 1, 1);
 
-/// Logical ToyK2 operations.
-#[derive(
-    Clone, Copy, Debug, DocumentedVariants, Hash, PartialEq, Eq, EnumIter, IntoStaticStr, EnumString,
-)]
-#[expect(non_camel_case_types)]
-#[non_exhaustive]
-pub enum ToyK2OpDef {
-    /// Apply an X gate on a chosen logical qubit of a ToyK2 block.
-    x,
-    /// Apply a Z gate on a chosen logical qubit of a ToyK2 block.
-    z,
-    /// Apply an H gate on both logical qubits of a ToyK2 block.
-    h_all,
-    /// Apply a CX gate within a ToyK2 block, specifying which logical qubit is the target.
-    cx_intra,
-    /// Apply two CX gates in parallel (transversal) between two ToyK2 blocks.
-    cx_transversal,
-    /// Swap the two logical qubits of a ToyK2 block.
-    swap_intra,
-    /// Prepare a ToyK2 block with both logical qubits on the |0>|0> state.
-    prep_zero_ft,
-    /// Prepare a ToyK2 block with logical qubits on the |0>|+> state.
-    prep_zero_plus_ft,
-    /// Prepare a ToyK2 block with both logical qubits on the |Y>|Y> state.
-    prep_y_states_non_ft,
-    /// Prepare a ToyK2 block with both logical qubits on the T|+>T|+> state.
-    prep_t_states_non_ft,
-    /// Destructively measure a ToyK2 block in the Z basis.
-    measure_z_all,
-    /// Project a logical qubit of a ToyK2 block onto the Z basis. Does not consume it.
-    project_z,
-    /// Apply a error detection cycle on a ToyK2 block.
-    qed_cycle,
-    /// Decode a qubit measurement of a ToyK2 block.
-    decode_qubit_measurement,
-    /// Decode a block measurement (both qubits) of a ToyK2 block.
-    decode_block_measurement,
-    /// Free a logical ToyK2 block.
-    free,
-    /// Allocate a dynamic logical qubit in the zero state.
-    alloc_dynq,
-    /// Free a dynamic logical qubit.
-    free_dynq,
-    /// X gate on a dynamic logical qubit.
-    x_dynq,
-    /// Z gate on a dynamic logical qubit.
-    z_dynq,
-    /// H gate on a dynamic logical qubit.
-    h_dynq,
-    /// S gate on a dynamic logical qubit.
-    s_dynq,
-    /// Sdg gate on a dynamic logical qubit.
-    sdg_dynq,
-    /// T gate on a dynamic logical qubit.
-    t_dynq,
-    /// Tdg gate on a dynamic logical qubit.
-    tdg_dynq,
-    /// CX gate between dynamic logical qubits.
-    cx_dynq,
-    /// Project a dynamic logical qubit onto the Z basis without consuming it.
-    project_z_dynq,
-    /// Destructively measure a dynamic logical qubit in the Z basis.
-    measure_z_dynq,
-    /// Extraction of dynamic logical qubits from a block (consuming the block and emitting a borrowed block).
-    borrow,
-    /// Extraction of dynamic logical qubits from an already-borrowed block.
-    borrow_more,
-    /// Restoration of some dynamic logical qubits to their originating block.
-    restore_some,
-    /// Restoration of all dynamic logical qubits to their originating block (consuming the borrowed block and emitting a block).
-    restore,
-}
+/// Extension for logical ToyK2 operations.
+pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
+    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
+        ToyK2OpDef::load_all_ops(extension, extension_ref).unwrap();
+    })
+});
 
-/// Concrete ToyK2 logical operation.
-pub struct ConcreteToyK2Op {
-    /// The kind of operation.
-    pub def: ToyK2OpDef,
-}
-
-impl HasConcrete for ToyK2OpDef {
-    type Concrete = ConcreteToyK2Op;
-
-    fn instantiate(&self, _args: &[TypeArg]) -> Result<Self::Concrete, OpLoadError> {
-        Ok(ConcreteToyK2Op { def: *self })
-    }
-}
-
-impl HasDef for ConcreteToyK2Op {
-    type Def = ToyK2OpDef;
-}
-
-impl MakeExtensionOp for ConcreteToyK2Op {
-    fn op_id(&self) -> OpName {
-        self.def.opdef_id()
-    }
-
-    fn from_extension_op(ext_op: &ExtensionOp) -> Result<Self, OpLoadError> {
-        let def = ToyK2OpDef::from_def(ext_op.def())?;
-        def.instantiate(ext_op.args())
-    }
-
-    fn type_args(&self) -> Vec<TypeArg> {
-        vec![]
-    }
-}
-
-impl MakeRegisteredOp for ConcreteToyK2Op {
-    fn extension_id(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Arc<Extension> {
-        EXTENSION.clone()
+guppyft_macros::op_extension_no_args! {
+    match ToyK2Op {
+        /// Apply an X gate on a chosen logical qubit of a ToyK2 block.
+        x => sig_addressable(),
+        /// Apply a Z gate on a chosen logical qubit of a ToyK2 block.
+        z => sig_addressable(),
+        /// Apply an H gate on both logical qubits of a ToyK2 block.
+        h_all => sig_blocks(1, 1),
+        /// Apply a CX gate within a ToyK2 block, specifying which logical qubit is the target.
+        cx_intra => sig_addressable(),
+        /// Apply two CX gates in parallel (transversal) between two ToyK2 blocks.
+        cx_transversal => sig_blocks(2, 2),
+        /// Swap the two logical qubits of a ToyK2 block.
+        swap_intra => sig_blocks(1, 1),
+        /// Prepare a ToyK2 block with both logical qubits on the |0>|0> state.
+        prep_zero_ft => sig_blocks(0, 1),
+        /// Prepare a ToyK2 block with logical qubits on the |0>|+> state.
+        prep_zero_plus_ft => sig_blocks(0, 1),
+        /// Prepare a ToyK2 block with both logical qubits on the |Y>|Y> state.
+        prep_y_states_non_ft => sig_blocks(0, 1),
+        /// Prepare a ToyK2 block with both logical qubits on the T|+>T|+> state.
+        prep_t_states_non_ft => sig_blocks(0, 1),
+        /// Apply a error detection cycle on a ToyK2 block.
+        qed_cycle => sig_blocks(1, 1),
+        /// Free a logical ToyK2 block.
+        free => sig_blocks(1, 0),
+        /// Destructively measure a ToyK2 block in the Z basis.
+        measure_z_all => {
+            FuncValueType::new(vec![block_type()], vec![block_measurement_type()]).into()
+        }
+        /// Project a logical qubit of a ToyK2 block onto the Z basis. Does not consume it.
+        project_z => FuncValueType::new(
+            vec![block_type(), int_type(6)],
+            vec![qubit_measurement_type(), block_type()],
+        )
+        .into(),
+        /// Decode a qubit measurement of a ToyK2 block.
+        decode_qubit_measurement => {
+            FuncValueType::new(vec![qubit_measurement_type()], vec![bool_t()]).into()
+        }
+        /// Decode a block measurement (both qubits) of a ToyK2 block.
+        decode_block_measurement => {
+            FuncValueType::new(vec![block_measurement_type()], vec![bool_t(); 2]).into()
+        }
+        /// Allocate a dynamic logical qubit in the zero state.
+        alloc_dynq => sig_dynamic_qubits(0, 1),
+        /// Free a dynamic logical qubit.
+        free_dynq => sig_dynamic_qubits(1, 0),
+        /// X gate on a dynamic logical qubit.
+        x_dynq => sig_dynamic_qubits(1, 1),
+        /// Z gate on a dynamic logical qubit.
+        z_dynq => sig_dynamic_qubits(1, 1),
+        /// H gate on a dynamic logical qubit.
+        h_dynq => sig_dynamic_qubits(1, 1),
+        /// S gate on a dynamic logical qubit.
+        s_dynq => sig_dynamic_qubits(1, 1),
+        /// Sdg gate on a dynamic logical qubit.
+        sdg_dynq => sig_dynamic_qubits(1, 1),
+        /// T gate on a dynamic logical qubit.
+        t_dynq => sig_dynamic_qubits(1, 1),
+        /// Tdg gate on a dynamic logical qubit.
+        tdg_dynq => sig_dynamic_qubits(1, 1),
+        /// CX gate between dynamic logical qubits.
+        cx_dynq => sig_dynamic_qubits(2, 2),
+        /// Project a dynamic logical qubit onto the Z basis without consuming it.
+        project_z_dynq => FuncValueType::new(
+            vec![dynamic_qubit_type()],
+            vec![qubit_measurement_type(), dynamic_qubit_type()],
+        )
+        .into(),
+        /// Destructively measure a dynamic logical qubit in the Z basis.
+        measure_z_dynq => {
+            FuncValueType::new(vec![dynamic_qubit_type()], vec![qubit_measurement_type()])
+                .into()
+        }
+        /// Extraction of dynamic logical qubits from a block (consuming the block and emitting a borrowed block).
+        borrow => FuncValueType::new(
+            vec![block_type(), int_type(6)],
+            vec![dynamic_qubit_type(), borrowed_block_type()],
+        )
+        .into(),
+        /// Extraction of dynamic logical qubits from an already-borrowed block.
+        borrow_more => FuncValueType::new(
+            vec![borrowed_block_type(), int_type(6)],
+            vec![dynamic_qubit_type(), borrowed_block_type()],
+        )
+        .into(),
+        /// Restoration of some dynamic logical qubits to their originating block.
+        restore_some => FuncValueType::new(
+            vec![borrowed_block_type(), dynamic_qubit_type()],
+            vec![borrowed_block_type()],
+        )
+        .into(),
+        /// Restoration of all dynamic logical qubits to their originating block (consuming the borrowed block and emitting a block).
+        restore => FuncValueType::new(
+            vec![borrowed_block_type(), dynamic_qubit_type()],
+            vec![block_type()],
+        )
+        .into(),
     }
 }
 
@@ -166,99 +153,6 @@ fn sig_dynamic_qubits(n_qubits_in: usize, n_qubits_out: usize) -> SignatureFunc 
     .into()
 }
 
-impl MakeOpDef for ToyK2OpDef {
-    fn opdef_id(&self) -> OpName {
-        <&Self as Into<&'static str>>::into(self).into()
-    }
-
-    fn from_def(op_def: &OpDef) -> Result<Self, OpLoadError> {
-        try_from_name(op_def.name(), op_def.extension_id())
-    }
-
-    fn extension(&self) -> ExtensionId {
-        EXTENSION_ID.clone()
-    }
-
-    fn extension_ref(&self) -> Weak<Extension> {
-        Arc::downgrade(&EXTENSION)
-    }
-
-    fn init_signature(&self, _extension_ref: &Weak<Extension>) -> SignatureFunc {
-        use ToyK2OpDef::*;
-        match self {
-            x => sig_addressable(),
-            z => sig_addressable(),
-            h_all => sig_blocks(1, 1),
-            cx_intra => sig_addressable(),
-            cx_transversal => sig_blocks(2, 2),
-            swap_intra => sig_blocks(1, 1),
-            prep_zero_ft | prep_zero_plus_ft => sig_blocks(0, 1),
-            prep_y_states_non_ft | prep_t_states_non_ft => sig_blocks(0, 1),
-            qed_cycle => sig_blocks(1, 1),
-            free => sig_blocks(1, 0),
-            measure_z_all => {
-                FuncValueType::new(vec![block_type()], vec![block_measurement_type()]).into()
-            }
-            project_z => FuncValueType::new(
-                vec![block_type(), int_type(6)],
-                vec![qubit_measurement_type(), block_type()],
-            )
-            .into(),
-            decode_qubit_measurement => {
-                FuncValueType::new(vec![qubit_measurement_type()], vec![bool_t()]).into()
-            }
-            decode_block_measurement => {
-                FuncValueType::new(vec![block_measurement_type()], vec![bool_t(); 2]).into()
-            }
-            alloc_dynq => sig_dynamic_qubits(0, 1),
-            free_dynq => sig_dynamic_qubits(1, 0),
-            x_dynq | z_dynq | h_dynq => sig_dynamic_qubits(1, 1),
-            s_dynq | sdg_dynq | t_dynq | tdg_dynq => sig_dynamic_qubits(1, 1),
-            cx_dynq => sig_dynamic_qubits(2, 2),
-            project_z_dynq => FuncValueType::new(
-                vec![dynamic_qubit_type()],
-                vec![qubit_measurement_type(), dynamic_qubit_type()],
-            )
-            .into(),
-            measure_z_dynq => {
-                FuncValueType::new(vec![dynamic_qubit_type()], vec![qubit_measurement_type()])
-                    .into()
-            }
-            borrow => FuncValueType::new(
-                vec![block_type(), int_type(6)],
-                vec![dynamic_qubit_type(), borrowed_block_type()],
-            )
-            .into(),
-            borrow_more => FuncValueType::new(
-                vec![borrowed_block_type(), int_type(6)],
-                vec![dynamic_qubit_type(), borrowed_block_type()],
-            )
-            .into(),
-            restore_some => FuncValueType::new(
-                vec![borrowed_block_type(), dynamic_qubit_type()],
-                vec![borrowed_block_type()],
-            )
-            .into(),
-            restore => FuncValueType::new(
-                vec![borrowed_block_type(), dynamic_qubit_type()],
-                vec![block_type()],
-            )
-            .into(),
-        }
-    }
-
-    fn description(&self) -> String {
-        self.get_variant_docs().into()
-    }
-}
-
-/// Extension for logical ToyK2 operations.
-pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
-    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
-        ToyK2OpDef::load_all_ops(extension, extension_ref).unwrap();
-    })
-});
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -266,6 +160,7 @@ mod tests {
     use hugr::builder::{Dataflow, DataflowSubContainer, HugrBuilder, ModuleBuilder};
     use hugr::envelope::{EnvelopeConfig, EnvelopeFormat, read_envelope, write_envelope};
     use hugr::extension::ExtensionRegistry;
+    use hugr::extension::simple_op::MakeRegisteredOp;
     use hugr::ops::DataflowOpTrait;
     use hugr::package::Package;
     use hugr::std_extensions::arithmetic::int_types::ConstInt;
