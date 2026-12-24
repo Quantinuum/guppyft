@@ -20,13 +20,9 @@ pub const VERSION: semver::Version = semver::Version::new(0, 1, 0);
 
 /// Extension for logical self-dual CSS code operations, parametrized by `n` and `d`.
 pub static EXTENSION: LazyLock<Arc<Extension>> = LazyLock::new(|| {
-    Extension::new_arc(
-        crate::toy_k2::ops::EXTENSION_ID,
-        crate::toy_k2::ops::VERSION,
-        |extension, extension_ref| {
-            SelfDualK1OpDef::load_all_ops(extension, extension_ref).unwrap();
-        },
-    )
+    Extension::new_arc(EXTENSION_ID, VERSION, |extension, extension_ref| {
+        SelfDualK1OpDef::load_all_ops(extension, extension_ref).unwrap();
+    })
 });
 
 guppyft_macros::op_extension_no_args! {
