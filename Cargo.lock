@@ -2165,9 +2165,9 @@ checksum = "4586fc656fe8200262b724b7d92e84368ea710fa1051f015007ec7483402f580"
 
 [[package]]
 name = "tket"
-version = "0.23.2"
+version = "0.23.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "99f1bfc2ef937fdd132bb93935eca2990343088a3473d5dce715cd44c02ad5ac"
+checksum = "3847611d552da6c1247ed99666fa51366670c0a34ce8ecd84fe1aa00dd7f3078"
 dependencies = [
  "ascent",
  "cgmath",
