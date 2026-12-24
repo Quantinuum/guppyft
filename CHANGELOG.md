@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.8.0](https://github.com/Quantinuum/guppyft/compare/v0.7.2...v0.8.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* Generalise state factory over block type ([#618](https://github.com/Quantinuum/guppyft/issues/618))
+
+### Features
+
+* Explicit type replacements argument for `ReplacementCompiler` ([#621](https://github.com/Quantinuum/guppyft/issues/621)) ([abddb6b](https://github.com/Quantinuum/guppyft/commit/abddb6bdf795664cdcd4f1a9729024dc7dc3dd1a))
+* Self-Dual CSS `[[n, 1, d]]` code extension ([#620](https://github.com/Quantinuum/guppyft/issues/620)) ([eb3a102](https://github.com/Quantinuum/guppyft/commit/eb3a102037c1615df2104a73735eeada8d2870b5))
+
+
+### Documentation
+
+* Convert example notebooks to marimo ([#548](https://github.com/Quantinuum/guppyft/issues/548)) ([02d1684](https://github.com/Quantinuum/guppyft/commit/02d168403cece5698f0f65d17bfbd5f111084bda))
+* Fix use of comprises ([#604](https://github.com/Quantinuum/guppyft/issues/604)) ([1f574d2](https://github.com/Quantinuum/guppyft/commit/1f574d2d8a08bdf5e86d2702115150d4513d72af))
+* Only show modules title when modules are defined ([#619](https://github.com/Quantinuum/guppyft/issues/619)) ([89bc631](https://github.com/Quantinuum/guppyft/commit/89bc6311e0bf8c9e2a70d2467359c41ae9868c71))
+* Update 26.2 release note in Iceberg example ([#605](https://github.com/Quantinuum/guppyft/issues/605)) ([e2fe650](https://github.com/Quantinuum/guppyft/commit/e2fe650f0530f6e7bf2b1e59227cf0f67edc5dc1))
+
+
+### Code Refactoring
+
+* Generalise state factory over block type ([#618](https://github.com/Quantinuum/guppyft/issues/618)) ([5b6d8b1](https://github.com/Quantinuum/guppyft/commit/5b6d8b1cebe3392f6a75cde8fa6e48bbd3db1b36))
+
 ## [0.7.2](https://github.com/Quantinuum/guppyft/compare/v0.7.1...v0.7.2) (2026-12-04)
 
 
