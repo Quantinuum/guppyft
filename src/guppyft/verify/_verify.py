@@ -1,5 +1,5 @@
 import inspect
-from typing import get_args, get_origin, no_type_check, overload
+from typing import get_args, get_origin, no_type_check, overload, Any
 
 from guppylang import array, comptime, guppy
 from guppylang.defs import GuppyFunctionDefinition
@@ -141,9 +141,9 @@ def _compute_stabilizers_state[B](
     )
 
 
-def _compute_stabilizers_unitary[**B](
+def _compute_stabilizers_unitary(
     code: StabilizerCode,
-    clifford_func: GuppyFunctionDefinition[B, None],
+    clifford_func: GuppyFunctionDefinition[Any, None],
     *,
     n_blocks: int,
     num_selene_qubits: int,
