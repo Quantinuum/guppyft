@@ -455,7 +455,8 @@ def _code_capacity_lut(syndrome: array[bool, 3]) -> Option[int]:
 N = guppy.nat_var("N")
 
 
-@guppy.struct(frozen=True)
+# Ignore the struct type until https://github.com/Quantinuum/guppylang/pull/2684
+@guppy.struct(frozen=True)  # type: ignore[misc]
 class RawMeasurement(Generic[N]):  # type: ignore[misc]
     """An immutable Guppy struct of ``N`` measurement outcomes of the
     physical qubits in a logical block."""
