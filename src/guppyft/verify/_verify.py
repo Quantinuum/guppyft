@@ -1,5 +1,5 @@
 import inspect
-from typing import get_args, get_origin, no_type_check, overload, Any
+from typing import Any, get_args, get_origin, no_type_check, overload
 
 from guppylang import array, comptime, guppy
 from guppylang.defs import GuppyFunctionDefinition
